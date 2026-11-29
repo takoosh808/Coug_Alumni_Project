@@ -30,7 +30,9 @@ export async function POST(request: Request) {
       file.size > 2_000_000
     )
       throw new HttpError(400, "Choose a .csv file under 2 MB.");
-    const rows = parseAlumniCsv(await file.text());
+    const rows = parseAlumniCsv(await file.text(), {
+      requireStorageConsent: true,
+    });
     if (form.get("preview") === "true")
       return Response.json({
         count: rows.length,

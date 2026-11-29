@@ -22,11 +22,12 @@ export default function ImportsView({
 }) {
   return (
     <div className="admin-layout">
-      <section className="admin-panel">
+      <section className="surface admin-panel">
         <h2>Import alumni from CSV</h2>
         <p>
-          Upload a form-export CSV or the template below, up to 5,000 rows in a
-          file under 2 MB.
+          Upload a CSV in the template format, up to 5,000 rows in a file under
+          2 MB. Exclude form responses without affirmative storage consent
+          before uploading.
         </p>
         <a href="/alumni-template.csv" download className="template-link">
           Download CSV template
@@ -49,15 +50,17 @@ export default function ImportsView({
             />
           </label>
           <small>
-            {file ? file.name : "Required: first_name, last_name, email"}
+            {file
+              ? file.name
+              : "Required: first_name, last_name, email, storage_consent"}
           </small>
         </div>
         <div className="import-note">
           <strong>Existing emails update matching alumni.</strong>
           <p>
             Imported records replace matching alumni data. Missing optional
-            columns clear those fields, including privacy permissions and
-            education history.
+            columns clear those fields, including education and optional
+            visibility preferences.
           </p>
         </div>
         <details className="import-note">
@@ -118,7 +121,7 @@ export default function ImportsView({
           </div>
         ) : null}
       </section>
-      <section className="admin-panel">
+      <section className="surface admin-panel">
         <h2>Recent imports</h2>
         {imports.length ? (
           <ul className="history-list">

@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { columns } from "./csv";
-import { profileGroups, type Education } from "./profile-fields";
+import { profileGroups } from "./profile-fields";
 
 const legacyLabels: Record<string, string> = {
   q_internship: "Internship opportunities",
@@ -42,21 +42,11 @@ export async function saveAlumni(
       [id, ...fields.map((field) => r[field] ?? "")],
     );
   }
-  const history: Education[] = r.education_history
-    ? JSON.parse(String(r.education_history))
-    : r.degree || r.major || r.graduation_year
-      ? [
-          {
-            degree: String(r.degree ?? ""),
-            major: String(r.major ?? ""),
-            graduation_year: r.graduation_year as number | null,
-          },
-        ]
-      : [];
-  await client.query("DELETE FROM alumni_education WHERE alumni_id=$1", [id]);
-  for (const e of history)
+  if (r.degree || r.major || r.graduation_year)
     await client.query(
-      "INSERT INTO alumni_education(alumni_id,degree,major,graduation_year) VALUES($1,$2,$3,$4)",
-      [id, e.degree, e.major, e.graduation_year],
+      "INSERT INTO alumni_education(alumni_id,degree,major,graduation_year) VALUES($1,$2,$3,$4) ON CONFLICT(alumni_id) DO UPDATE SET degree=EXCLUDED.degree,major=EXCLUDED.major,graduation_year=EXCLUDED.graduation_year",
+      [id, r.degree, r.major, r.graduation_year],
     );
+  else
+    await client.query("DELETE FROM alumni_education WHERE alumni_id=$1", [id]);
 }

@@ -12,7 +12,7 @@ export default function AccountsView({
 }) {
   return (
     <div className="admin-layout">
-      <section className="admin-panel">
+      <section className="surface admin-panel">
         <h2>Create an account</h2>
         <p>
           Members can search alumni. Administrators can also import CSV files.
@@ -57,7 +57,7 @@ export default function AccountsView({
           </button>
         </form>
       </section>
-      <section className="admin-panel">
+      <section className="surface admin-panel">
         <h2>Workspace accounts</h2>
         <ul className="history-list">
           {users.map((account) => (

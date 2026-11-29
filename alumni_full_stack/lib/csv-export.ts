@@ -3,7 +3,6 @@ import { textFields } from "./profile-fields";
 export const exportColumns = [
   "first_name", "last_name", "email", "current_company", "graduation_year",
   "major", "linked_in", ...textFields.filter((field) => !["current_company", "major"].includes(field)),
-  "education_history",
 ];
 
 export function exportAlumniCsv(records: Record<string, unknown>[]) {

@@ -34,11 +34,6 @@ export type ProfileField =
   | keyof typeof profileGroups.professional
   | keyof typeof profileGroups.support
   | keyof typeof profileGroups.privacy;
-export type Education = {
-  degree: string;
-  major: string;
-  graduation_year: number | null;
-};
 export const suggestions: Partial<Record<ProfileField, string[]>> = {
   degree: [
     "Bachelor of Arts (BA)",

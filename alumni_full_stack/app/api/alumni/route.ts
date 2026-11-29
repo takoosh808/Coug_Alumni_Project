@@ -37,8 +37,8 @@ export async function GET(request: Request) {
             WHERE LOWER(BTRIM(REGEXP_REPLACE(answer, '[[:space:]]+', ' ', 'g'))) NOT IN ('', 'none', 'no', 'n/a', 'not applicable', 'not applicable at this time', 'not at this time', 'please do not contact me about engagement opportunities at this time')
           ))::int AS volunteers,
           COUNT(*) FILTER(WHERE q_internship)::int AS internships,
-          (SELECT MIN((entry->>'graduation_year')::int) FROM directory d CROSS JOIN LATERAL jsonb_array_elements(d.education_history) AS entry) AS graduation_year_min,
-          (SELECT MAX((entry->>'graduation_year')::int) FROM directory d CROSS JOIN LATERAL jsonb_array_elements(d.education_history) AS entry) AS graduation_year_max
+          MIN(graduation_year) AS graduation_year_min,
+          MAX(graduation_year) AS graduation_year_max
           FROM directory`,
       ),
       db.query(`${source} ${directoryFacets}`),
@@ -72,16 +72,8 @@ export async function POST(request: Request) {
     const csv =
       columns.join(",") +
       "\n" +
-      columns
-        .map((key) =>
-          quote(
-            key === "education_history" && data[key] !== undefined
-              ? JSON.stringify(data[key])
-              : data[key],
-          ),
-        )
-        .join(",");
-    const [row] = parseAlumniCsv(csv);
+      columns.map((key) => quote(data[key])).join(",");
+    const [row] = parseAlumniCsv(csv, { requireStorageConsent: true });
     const client = await db.connect();
     try {
       await client.query("BEGIN");

@@ -32,7 +32,6 @@ CREATE TABLE IF NOT EXISTS alumni (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS alumni_company_idx ON alumni(LOWER(current_company));
-CREATE INDEX IF NOT EXISTS alumni_year_idx ON alumni(graduation_year);
 CREATE TABLE IF NOT EXISTS imports (
   id SERIAL PRIMARY KEY,
   filename TEXT NOT NULL,
@@ -43,6 +42,7 @@ CREATE TABLE IF NOT EXISTS imports (
 
 -- Versioned, transactional migration: existing legacy columns remain as a backup.
 BEGIN;
+LOCK TABLE alumni IN SHARE ROW EXCLUSIVE MODE;
 CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
 CREATE TABLE IF NOT EXISTS alumni_education (
   id SERIAL PRIMARY KEY,
@@ -51,7 +51,6 @@ CREATE TABLE IF NOT EXISTS alumni_education (
   major TEXT NOT NULL DEFAULT '',
   graduation_year INTEGER CHECK(graduation_year BETWEEN 1900 AND 2100)
 );
-CREATE INDEX IF NOT EXISTS education_alumni_idx ON alumni_education(alumni_id);
 CREATE INDEX IF NOT EXISTS education_year_idx ON alumni_education(graduation_year);
 CREATE TABLE IF NOT EXISTS alumni_professional (
   alumni_id INTEGER PRIMARY KEY REFERENCES alumni(id) ON DELETE CASCADE,
@@ -86,13 +85,32 @@ DO $$ BEGIN
     INSERT INTO schema_migrations(version) VALUES('expanded-profiles-v1');
   END IF;
 END $$;
-CREATE OR REPLACE VIEW alumni_directory AS
+-- Retain the same qualification the directory previously displayed first.
+LOCK TABLE alumni_education IN ACCESS EXCLUSIVE MODE;
+DO $migration$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version='single-education-v2') THEN
+    DELETE FROM alumni_education
+    WHERE id IN (
+      SELECT id FROM (
+        SELECT id, ROW_NUMBER() OVER (
+          PARTITION BY alumni_id ORDER BY graduation_year DESC NULLS LAST,id
+        ) AS position
+        FROM alumni_education
+      ) ranked WHERE position > 1
+    );
+    DROP INDEX IF EXISTS education_alumni_idx;
+    CREATE UNIQUE INDEX education_alumni_unique_idx ON alumni_education(alumni_id);
+    ALTER TABLE alumni DROP COLUMN IF EXISTS major, DROP COLUMN IF EXISTS graduation_year;
+    INSERT INTO schema_migrations(version) VALUES('single-education-v2');
+  END IF;
+END $migration$;
+DROP VIEW IF EXISTS alumni_directory;
+CREATE VIEW alumni_directory AS
 SELECT a.id,a.first_name,a.last_name,a.email,a.linked_in,a.updated_at,
   COALESCE(p.current_company,'') AS current_company, COALESCE(p.employment_status,'') AS employment_status,
   COALESCE(p.job_title,'') AS job_title, COALESCE(p.industry,'') AS industry,
   COALESCE(p.professional_location,'') AS professional_location, COALESCE(p.expertise,'') AS expertise,
   COALESCE(e.degree,'') AS degree, COALESCE(e.major,'') AS major,e.graduation_year,
-  COALESCE(h.education_history,'[]'::jsonb) AS education_history,
   COALESCE(s.opportunities,'') AS opportunities, COALESCE(s.support_interests,'') AS support_interests,
   COALESCE(s.participation_format,'') AS participation_format,COALESCE(s.contact_frequency,'') AS contact_frequency,
   COALESCE(s.additional_comments,'') AS additional_comments,
@@ -109,6 +127,5 @@ FROM alumni a
 LEFT JOIN alumni_professional p ON p.alumni_id=a.id
 LEFT JOIN alumni_support_preferences s ON s.alumni_id=a.id
 LEFT JOIN alumni_privacy_preferences r ON r.alumni_id=a.id
-LEFT JOIN LATERAL (SELECT degree,major,graduation_year FROM alumni_education WHERE alumni_id=a.id ORDER BY graduation_year DESC NULLS LAST,id LIMIT 1) e ON TRUE
-LEFT JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object('degree',degree,'major',major,'graduation_year',graduation_year) ORDER BY graduation_year DESC NULLS LAST,id) AS education_history FROM alumni_education WHERE alumni_id=a.id) h ON TRUE;
+LEFT JOIN alumni_education e ON e.alumni_id=a.id;
 COMMIT;

@@ -30,7 +30,7 @@ export function normalizeField(field: string, value: string) {
   if (multiValueFields.includes(field))
     return uniqueAnswers(field, value.split(";")).join("; ");
   // Comments may contain intentional paragraphs, and JSON is normalized after validation.
-  if (["additional_comments", "education_history"].includes(field)) return value.trim();
+  if (field === "additional_comments") return value.trim();
   if (field === "email") return normalizeText(value).toLowerCase();
   return normalizeAnswer(field, value);
 }

@@ -1,11 +1,11 @@
 .admin-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--panel-gap);
   align-items: start;
 }
 .admin-panel {
-  padding: 28px;
+  padding: var(--panel-padding);
 }
 .password-panel {
   max-width: 560px;
@@ -30,10 +30,10 @@
 }
 .upload-area {
   border: 1px dashed #babdc5;
-  border-radius: 6px;
+  border-radius: var(--control-radius);
   padding: 30px 20px;
   text-align: center;
-  background: #fafafb;
+  background: var(--paper);
   margin-bottom: 20px;
 }
 .upload-area > svg {

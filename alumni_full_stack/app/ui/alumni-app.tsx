@@ -6,7 +6,11 @@ import Sidebar from "./sidebar";
 import DirectoryView from "./directory-view";
 import ImportsView from "./imports-view";
 import AccountsView from "./accounts-view";
+import dynamic from "next/dynamic";
 import PasswordView from "./password-view";
+const AnalyticsView = dynamic(() => import("./analytics-view"), {
+  loading: () => <p role="status">Loading analytics…</p>,
+});
 export default function AlumniApp() {
   const {
     user,
@@ -60,7 +64,7 @@ export default function AlumniApp() {
           <span>
             Alumni relations <span className="crumb">/</span>
             <strong>
-              {tab === "password" ? "Change password" : tab === "imports"
+              {tab === "analytics" ? "Analytics" : tab === "password" ? "Change password" : tab === "imports"
                 ? "CSV imports"
                 : tab === "users"
                   ? "Manage accounts"
@@ -68,21 +72,21 @@ export default function AlumniApp() {
             </strong>
           </span>
           <span className="workspace-label">
-            WSU <span>•</span> Coug Connect
+            WSU <span>•</span> Coug Alumni
           </span>
         </header>
         <main id="main" className="main-content">
           <div className="page-heading">
             <div>
               <h1>
-                {tab === "password" ? "Your account." : tab === "imports"
+                {tab === "analytics" ? "Analytics" : tab === "password" ? "Your account." : tab === "imports"
                   ? "Grow your network."
                   : tab === "users"
                     ? "Your workspace team."
                     : "Find your next connection."}
               </h1>
               <p>
-                {tab === "password" ? "Update your sign-in password." : tab === "imports"
+                {tab === "analytics" ? "Explore careers, education, and engagement across the WSU alumni directory." : tab === "password" ? "Update your sign-in password." : tab === "imports"
                   ? "Bring alumni records together with a simple CSV import."
                   : tab === "users"
                     ? "Give your team the right access to the alumni network."
@@ -116,6 +120,8 @@ export default function AlumniApp() {
               filter={filter}
               loadDirectory={loadDirectory}
             />
+          ) : tab === "analytics" && admin ? (
+            <AnalyticsView query={query} navigate={navigate} />
           ) : tab === "password" ? (
             <PasswordView />
           ) : tab === "imports" && admin ? (
@@ -141,7 +147,7 @@ export default function AlumniApp() {
             </div>
           )}
           <footer className="workspace-footer">
-            <span>Coug Connect</span>
+            <span>Coug Alumni</span>
             <span>Built for the people who make WSU, WSU.</span>
           </footer>
         </main>

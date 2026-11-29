@@ -1,9 +1,10 @@
 export default function Icon({
   name,
 }: {
-  name: "search" | "people" | "upload" | "shield" | "arrow" | "logout";
+  name: "search" | "people" | "upload" | "shield" | "arrow" | "logout" | "chart";
 }) {
   const paths = {
+    chart: <path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5" />,
     search: (
       <>
         <circle cx="10.5" cy="10.5" r="6.5" />

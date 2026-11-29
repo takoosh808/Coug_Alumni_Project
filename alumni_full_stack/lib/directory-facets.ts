@@ -16,14 +16,8 @@ export const directoryFacets = `
         THEN string_to_array(value, ';') ELSE ARRAY[value] END
     ) AS parts(part)
     WHERE field IN (${textFields
-      .filter((f) => f !== "degree" && f !== "major")
       .map((f) => `'${f}'`)
       .join(",")})
-    UNION ALL
-    SELECT field, BTRIM(entry->>field) AS answer
-    FROM directory
-    CROSS JOIN LATERAL jsonb_array_elements(education_history) AS entry
-    CROSS JOIN (VALUES ('degree'), ('major')) AS fields(field)
   ) answers
   WHERE answer <> ''
   GROUP BY field

@@ -69,16 +69,11 @@ export default function AlumniTable({
                 <small>{alum.industry}</small>
               </td>
               <td>
-                {alum.education_history?.length ? (
-                  alum.education_history.map((e, i) => (
-                    <div className="education-summary" key={i}>
-                      <strong>
-                        {e.degree || "Degree not provided"}{" "}
-                        {e.graduation_year ?? ""}
-                      </strong>
-                      <small>{e.major}</small>
-                    </div>
-                  ))
+                {alum.degree || alum.major || alum.graduation_year ? (
+                  <div className="education-summary">
+                    <strong>{alum.degree} {alum.graduation_year}</strong>
+                    <small>{alum.major}</small>
+                  </div>
                 ) : (
                   <small>Not provided</small>
                 )}

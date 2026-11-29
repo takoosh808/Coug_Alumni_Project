@@ -41,7 +41,7 @@ async function main() {
       await migrationClient.query(schema);
       const migrated = (await migrationClient.query("SELECT * FROM alumni_directory")).rows[0];
       assert.equal(migrated.current_company,"Legacy Co"); assert.equal(migrated.q_internship,true);
-      assert.equal(migrated.education_history.length,1); assert.equal(migrated.storage_consent,"");
+      assert.equal(migrated.graduation_year,2008); assert.equal(migrated.storage_consent,"");
       await migrationClient.query("UPDATE alumni_professional SET current_company='New Co'");
       await migrationClient.query(schema);
       assert.equal((await migrationClient.query("SELECT current_company FROM alumni_directory")).rows[0].current_company,"New Co");
@@ -86,19 +86,18 @@ async function main() {
     assert.equal((await request("/api/imports", adminCookie, "POST", upload(updateCsv, false))).response.status, 200);
     assert.equal((await request(`/api/alumni?${query}`, memberCookie)).data.total, 23);
     const profile = {first_name:"Updated",last_name:"Alumni",email:`alumni-0-${suffix}@example.com`,current_company:company,
-      degree:"unused",employment_status:"Building a startup",industry:"Quantum sensors",expertise:"Robotics; AI",
+      employment_status:"Building a startup",industry:"Quantum sensors",expertise:"Robotics; AI",
       opportunities:"Resume help; Robotics lab tours",support_interests:"Donate equipment",storage_consent:"Yes",
       profile_visibility:"Authorized WSU EECS faculty, staff, and students",contact_visibility:"Neither",student_contact:"No",
       additional_comments:"Departmental contact: secret@example.com",
-      education_history:[{degree:"BS",major:"CS",graduation_year:2018},{degree:"MS",major:"Robotics",graduation_year:2024}]};
+      degree:"MS",major:"Robotics",graduation_year:2024};
     assert.equal((await request("/api/alumni",memberCookie,"POST",JSON.stringify(profile))).response.status,403);
     assert.equal((await request("/api/alumni",adminCookie,"POST",JSON.stringify(profile))).response.status,200);
     const saved = (await request(`/api/alumni?${query}&industry=Quantum`,adminCookie)).data;
-    assert.equal(saved.total,1); assert.equal(saved.alumni[0].education_history.length,2);
+    assert.equal(saved.total,1); assert.equal(saved.alumni[0].graduation_year,2024);
     assert.ok(saved.filterOptions.industry.includes("Quantum sensors"));
-    assert.ok(saved.filterOptions.degree.includes("BS"));
     assert.ok(saved.filterOptions.degree.includes("MS"));
-    assert.ok(saved.filterOptions.major.includes("CS"));
+    assert.ok(saved.filterOptions.major.includes("Robotics"));
     assert.ok(saved.filterOptions.opportunities.includes("Robotics lab tours"));
     assert.ok(saved.filterOptions.expertise.includes("Robotics"));
     assert.ok(saved.filterOptions.expertise.includes("AI"));
@@ -122,11 +121,12 @@ async function main() {
       assert.ok(!memberFacets.additional_comments?.length);
       assert.equal((await request(`/api/alumni?${query}`,adminCookie)).data.total,23);
     }
-    assert.equal((await request("/api/alumni",adminCookie,"POST",JSON.stringify({...profile,storage_consent:"No"}))).response.status,200);
+    assert.equal((await request("/api/alumni",adminCookie,"POST",JSON.stringify({...profile,storage_consent:"No"}))).response.status,400);
+    assert.equal((await request("/api/alumni",adminCookie,"POST",JSON.stringify({...profile,profile_visibility:"Neither"}))).response.status,200);
     assert.equal((await request(`/api/alumni?${query}&industry=Quantum`,memberCookie)).data.total,0);
     await request("/api/auth", memberCookie, "DELETE");
     assert.equal((await request("/api/alumni", memberCookie)).response.status, 401);
-    console.log("PASS: authentication, CSRF, roles, CSV preview/import/update, atomicity, filters, pagination, profile editing, education history, custom answers, privacy restrictions, contact redaction, and logout.");
+    console.log("PASS: authentication, CSRF, roles, CSV preview/import/update, atomicity, filters, pagination, profile editing, education, custom answers, privacy restrictions, contact redaction, and logout.");
   } finally {
     await pool.query("DELETE FROM imports WHERE filename=$1", [filename]);
     await pool.query("DELETE FROM alumni WHERE email LIKE $1", [`alumni-%-${suffix}@example.com`]);

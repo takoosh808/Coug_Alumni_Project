@@ -18,7 +18,7 @@ test("CSV parser + store + joined view persist all five entities and replace by 
     await saveAlumni(client, validatedRow(original));
     const first = (await client.query("SELECT * FROM alumni_directory WHERE email=$1", [original.email])).rows[0];
     assert.equal(first.current_company, "Integration company");
-    assert.equal(first.education_history.length, 2);
+    assert.equal(first.degree, "MS");
     assert.equal(first.major, "Robotics");
     assert.equal(first.q_resume_help, true);
     assert.equal(first.storage_consent, "Yes");
@@ -31,7 +31,7 @@ test("CSV parser + store + joined view persist all five entities and replace by 
     assert.equal(replaced.first_name, "Changed");
     assert.equal(replaced.current_company, "");
     assert.equal(replaced.storage_consent, "");
-    assert.deepEqual(replaced.education_history, []);
+    assert.equal(replaced.graduation_year, null);
     assert.equal(replaced.opportunities, "");
     assert.equal((await client.query("SELECT COUNT(*)::int AS n FROM alumni WHERE email=$1", [original.email])).rows[0].n, 1);
   } finally {
@@ -95,9 +95,71 @@ test("schema initialization is repeatable without restoring stale legacy fields"
     await client.query(await readFile("db/schema.sql", "utf8"));
     const row = (await client.query("SELECT * FROM alumni_directory WHERE email='alumnus-0@test.example'")).rows[0];
     assert.equal(row.current_company, "Updated after migration");
-    assert.equal(row.education_history.length, 2);
+    assert.equal(row.graduation_year, 2024);
   } finally {
     await client.query("UPDATE alumni_professional SET current_company='Test Network' WHERE alumni_id=(SELECT id FROM alumni WHERE email='alumnus-0@test.example')");
+    client.release();
+  }
+});
+
+test("analytics aggregates consented profiles, normalizes selections, and composes global and cohort filters", async () => {
+  const { loadAnalytics } = await import("../../lib/analytics-query");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE alumni_privacy_preferences SET storage_consent=''");
+    for (const [index, fields] of [
+      { current_company: "Metric Systems", major: "Robotics", degree: "Bachelor of Science (BS)", graduation_year: 2020, industry: "Analytics industry", expertise: "AI; ai; Web development", opportunities: "Internship opportunities; Provide or share internship opportunities; Guest lecture" },
+      { current_company: "metric systems", major: "Robotics", degree: "", graduation_year: 2022, industry: "Analytics industry", expertise: "AI", opportunities: "None" },
+      { current_company: "Metric Systems Lab", major: "", degree: "Certificate", graduation_year: "", industry: "Analytics industry", opportunities: "No internship opportunities" },
+      { current_company: "Hidden Company", major: "Robotics", storage_consent: "No", opportunities: "Guest lecture" },
+      { current_company: "Missing Consent", storage_consent: "", opportunities: "Guest lecture" },
+      {},
+    ].entries()) {
+      await saveAlumni(client, validatedRow({ first_name: "Analytics", last_name: "Fixture",
+        email: `analytics-${index}@test.example`, storage_consent: "Yes", ...fields }));
+    }
+    // Exercise raw stored spacing and capitalization, even for values imported before normalization.
+    await client.query(`UPDATE alumni_professional SET current_company = '  METRIC   SYSTEMS  '
+      WHERE alumni_id = (SELECT id FROM alumni WHERE email = 'analytics-1@test.example')`);
+    const result = await loadAnalytics(new URLSearchParams(), client);
+    assert.deepEqual(result.overview, {
+      total: 4, companies: 2, industries: 1, majors: 1, interested: 1,
+      year_min: 2020, year_max: 2022,
+    });
+    assert.deepEqual(result.charts.companies.map(({ count }) => count), [2, 1]);
+    assert.equal(result.charts.degrees.find((point) => point.category === "Unknown")?.count, 2);
+    assert.equal(result.charts.majorsByCompany[0].population, 2);
+    assert.equal(result.charts.expertise.find((point) => point.category.toLowerCase() === "ai")?.count, 2);
+    assert.deepEqual(Object.fromEntries(result.charts.interest.map(({ category, count }) => [category, count])),
+      { Unknown: 2, "Explicitly not interested": 1, Interested: 1 });
+    assert.deepEqual(result.charts.opportunities.map(({ count }) => count), [1, 1]);
+    assert.equal(Object.keys(result.charts).length, 20);
+    assert.ok(!JSON.stringify(result).includes("@test.example"));
+    assert.ok(!result.options.current_company?.some(({ category }) => category === "Hidden Company"));
+
+    const filters = new URLSearchParams([
+      ["a_major", "robotics"], ["a_industry", "analytics industry"],
+      ["a_current_company", "metric systems"], ["a_current_company", "other company"],
+      ["a_opportunities", "provide or share internship opportunities"], ["a_opportunities", "resume help"],
+      ["by_current_company", "metric systems"], ["year_from", "2020"],
+    ]);
+    const scoped = await loadAnalytics(filters, client);
+    assert.equal(scoped.overview.total, 1);
+    assert.equal(scoped.charts.degreesByCompany[0].population, 1);
+    filters.set("by_current_company", "metric systems lab");
+    assert.deepEqual((await loadAnalytics(filters, client)).charts.degreesByCompany, []);
+
+    filters.set("analytics", "1");
+    filters.set("drill_current_company", "metric systems");
+    const { where, values } = directoryFilters(filters);
+    const drilled = await client.query(`WITH directory AS (${directorySource(true)}) SELECT email FROM directory ${where}`, values);
+    assert.deepEqual(drilled.rows, [{ email: "analytics-0@test.example" }]);
+    filters.set("drill_current_company", "metric");
+    const wrong = directoryFilters(filters);
+    assert.equal((await client.query(`SELECT id FROM alumni_directory ${wrong.where}`, wrong.values)).rowCount, 0);
+  } finally {
+    await client.query("ROLLBACK");
     client.release();
   }
 });

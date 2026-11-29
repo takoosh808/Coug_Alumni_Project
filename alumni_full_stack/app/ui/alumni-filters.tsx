@@ -68,7 +68,7 @@ export default function AlumniFilters({
     </details>
   );
   return (
-    <section className="filter-panel">
+    <section className="surface filter-panel">
       <div className="filter-heading">
         <h2>Refine your search</h2>
         <button

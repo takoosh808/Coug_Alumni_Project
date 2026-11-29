@@ -27,17 +27,11 @@ test("imports normalize spacing, recognized answers, and repeated multi-select c
   assert.throws(() => parseAlumniCsv('first_name,last_name,email\nA,B," A@EXAMPLE.COM "\nC,D,a@example.com'), /duplicate email/);
 });
 
-test("education deduplication retains distinct years and qualifications", () => {
-  const history = JSON.stringify([
-    { degree: " BS ", major: "Computer   Science", graduation_year: 2020 },
-    { degree: "bs", major: "computer science", graduation_year: 2020 },
-    { degree: "BS", major: "Computer Science", graduation_year: 2021 },
-  ]);
-  const [row] = parseAlumniCsv(`first_name,last_name,email,education_history\nA,B,a@example.com,"${history.replaceAll('"', '""')}"`);
-  assert.deepEqual(JSON.parse(String(row[columns.indexOf("education_history")])), [
-    { degree: "BS", major: "Computer Science", graduation_year: 2020 },
-    { degree: "BS", major: "Computer Science", graduation_year: 2021 },
-  ]);
+test("education remains one scalar answer per field", () => {
+  const [row] = parseAlumniCsv("first_name,last_name,email,degree,major,graduation_year\nA,B,a@example.com, BS ,Computer   Science,2024");
+  assert.equal(row[columns.indexOf("degree")], "BS");
+  assert.equal(row[columns.indexOf("major")], "Computer Science");
+  assert.equal(row[columns.indexOf("graduation_year")], 2024);
 });
 
 test("existing filter options deduplicate case and whitespace without merging different answers", () => {

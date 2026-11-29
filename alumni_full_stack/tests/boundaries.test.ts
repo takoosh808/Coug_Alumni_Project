@@ -20,11 +20,9 @@ test("CSV normalizes headers and rejects duplicate normalized headers", () => {
   assert.throws(() => parseAlumniCsv("first_name,last_name,email,EMAIL\nA,B,a@test.example,b@test.example"), /Duplicate column/);
 });
 
-test("CSV field and education limits accept boundaries and reject one over", () => {
-  const entry = { degree: "BS", major: "CS", graduation_year: null };
-  assert.equal(parseAlumniCsv(csv([{ ...profile(1), job_title: "x".repeat(10000), education_history: Array(30).fill(entry) }])).length, 1);
+test("CSV field limits accept boundaries and reject one over", () => {
+  assert.equal(parseAlumniCsv(csv([{ ...profile(1), job_title: "x".repeat(10000) }])).length, 1);
   assert.throws(() => parseAlumniCsv(csv([{ ...profile(1), job_title: "x".repeat(10001) }])), /10,000/);
-  assert.throws(() => parseAlumniCsv(csv([{ ...profile(1), education_history: Array(31).fill(entry) }])), /education_history/);
 });
 
 test("explicit opportunity text wins over legacy flags; omitted optional answers stay empty", () => {

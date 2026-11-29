@@ -21,10 +21,15 @@ export default function LoginScreen({
   }, [checking, error, loginError]);
   return (
     <div className="login-page">
-      <section className="login-story">
+      <section className="surface login-story">
         <div className="wordmark">
-          <Image className="brand-mark" src={loginLogo} alt="Washington State University logo" sizes="43px" />
-          Coug Connect
+          <Image
+            className="brand-mark"
+            src={loginLogo}
+            alt="Washington State University logo"
+            sizes="43px"
+          />
+          Coug Alumni
         </div>
         <div>
           <p className="story-label">Washington State University</p>
@@ -42,9 +47,14 @@ export default function LoginScreen({
         </div>
         <span>WSU Alumni Network</span>
       </section>
-      <main id="main" className="login-panel">
+      <main id="main" className="surface login-panel">
         <div className="login-form">
-          <Image className="mini-mark" src={loginLogo} alt="Washington State University logo" sizes="38px" />
+          <Image
+            className="mini-mark"
+            src={loginLogo}
+            alt="Washington State University logo"
+            sizes="38px"
+          />
           <h2>Welcome back</h2>
           <p>Sign in to your alumni workspace.</p>
           {checking ? (

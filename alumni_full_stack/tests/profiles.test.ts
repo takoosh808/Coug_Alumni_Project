@@ -1,10 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { columns, parseAlumniCsv } from "../lib/csv";
+import { parseAlumniCsv } from "../lib/csv";
 import { profileFromRow } from "../lib/alumni-store";
 import { directoryFilters, directorySource } from "../lib/directory-query";
 
-const quote = (value: string) => `"${value.replace(/"/g,'""')}"`;
 test("custom opportunity filters are parameterized and support all/any with legacy links", () => {
   const params = new URLSearchParams();
   params.append("opportunity_value", "Robotics lab tours");
@@ -29,19 +28,13 @@ test("expanded CSV preserves custom answers and legacy opportunity compatibility
   const [legacy] = parseAlumniCsv('first_name,last_name,email,q_internship,q_guest_lecture\nA,B,a@example.com,yes,no');
   assert.equal(profileFromRow(legacy).opportunities,"Internship opportunities");
 });
-test("multiple education records survive CSV quoting; invalid history rejects import", () => {
-  const history = JSON.stringify([{degree:"BS",major:"CS",graduation_year:2018},{degree:"PhD",major:"Robotics",graduation_year:2025}]);
-  const [row] = parseAlumniCsv(`first_name,last_name,email,education_history\nA,B,a@example.com,${quote(history)}`);
-  assert.equal(row[columns.indexOf("education_history")],history);
-  for (const bad of ['{}','[{}]','[{"degree":"BS","major":"CS","graduation_year":1800}]']) {
-    assert.throws(() => parseAlumniCsv(`first_name,last_name,email,education_history\nA,B,a@example.com,${quote(bad)}`),/education_history/);
-  }
+test("CSV rejects obsolete education history", () => {
+  assert.throws(() => parseAlumniCsv("first_name,last_name,email,education_history\nA,B,a@example.com,[]"), /Unknown header: education_history/);
 });
 test("education filters constrain the same qualification and escape literal wildcards", () => {
   const result = directoryFilters(new URLSearchParams("degree=BS&major=CS&year_from=2010&year_to=2020&expertise=100%25"));
-  assert.match(result.where,/EXISTS.*jsonb_array_elements/);
-  assert.match(result.where,/entry->>'degree'.*AND REGEXP_REPLACE\(entry->>'major'/);
-  assert.equal(result.values[0],"%100\\%%");
+  assert.match(result.where,/REGEXP_REPLACE\(degree.*AND REGEXP_REPLACE\(major/);
+  assert.equal(result.values[2],"%100\\%%");
   assert.throws(() => directoryFilters(new URLSearchParams("year_from=2025&year_to=2010")),/starting/);
   assert.throws(() => directoryFilters(new URLSearchParams("opportunity=constructor")),/Unknown/);
 });

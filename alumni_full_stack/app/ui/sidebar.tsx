@@ -19,6 +19,7 @@ export default function Sidebar({
   logout: () => void;
 }) {
   const admin = user.role !== "user";
+  const directoryQuery = tab === "analytics" ? "" : query;
   return (
     <aside className="sidebar">
       <Link
@@ -33,7 +34,7 @@ export default function Sidebar({
       >
         <WsuLogo className="brand-mark" />
         <span>
-          Coug<span className="brand-second">Connect</span>
+          Coug<span className="brand-second"> Alumni</span>
         </span>
       </Link>
       <p className="sidebar-caption">WSU Alumni Network</p>
@@ -44,6 +45,7 @@ export default function Sidebar({
             title: "Alumni directory",
             icon: "people" as const,
           },
+          ...(admin ? [{ key: "analytics", title: "Analytics", icon: "chart" as const }] : []),
           { key: "password", title: "Change password", icon: "shield" as const },
           ...(admin
             ? [
@@ -66,12 +68,12 @@ export default function Sidebar({
         ].map((item) => (
           <a
             key={item.key}
-            href={item.key === "directory" ? `/?${query}` : `/?tab=${item.key}`}
+            href={item.key === "directory" ? directoryQuery ? `/?${directoryQuery}` : "/" : `/?tab=${item.key}`}
             aria-current={tab === item.key ? "page" : undefined}
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey) {
                 e.preventDefault();
-                navigate(item.key);
+                navigate(item.key, item.key === "analytics" || tab === "analytics" ? "" : undefined);
               }
             }}
           >

@@ -2,8 +2,10 @@ import { opportunities } from "./types";
 import { textFields } from "./profile-fields";
 import { HttpError } from "./auth";
 import { normalizeText } from "./normalize";
+import { analyticsConsent, analyticsFilters } from "./analytics-filters";
 
 // Members can include students. Custom or missing permissions require staff review.
+// Keep legacy records with unverified consent out of the member directory.
 export const memberVisibility = `LOWER(TRIM(storage_consent)) IN ('yes','true','1','y','i agree')
  AND LOWER(TRIM(profile_visibility)) = 'authorized wsu eecs faculty, staff, and students'`;
 export function directorySource(admin: boolean) {
@@ -16,7 +18,6 @@ export function directorySource(admin: boolean) {
     "email",
     "updated_at",
     "graduation_year",
-    "education_history",
     ...textFields,
     ...Object.keys(opportunities),
   ];
@@ -33,59 +34,49 @@ export function directorySource(admin: boolean) {
     .join(",")} FROM alumni_directory WHERE ${memberVisibility}`;
 }
 export function directoryFilters(params: URLSearchParams) {
-  const values: (string | number)[] = [],
+  const values: (string | number | string[])[] = [],
     conditions: string[] = [];
-  const add = (value: string | number) => {
+  const add = (value: string | number | string[]) => {
     values.push(value);
     return `$${values.length}`;
   };
+  if (params.get("analytics") === "1") conditions.push(analyticsConsent, analyticsFilters(params, add));
   const literal = (value: string) =>
     `%${value.slice(0, 200).replace(/[\\%_]/g, "\\$&")}%`;
   const search = params.get("search")?.trim();
   if (search) {
     const p = add(literal(search));
     conditions.push(
-      `(CONCAT_WS(' ',first_name,last_name,email,linked_in,${textFields.join(",")},education_history::text) ILIKE ${p})`,
+      `(CONCAT_WS(' ',first_name,last_name,email,linked_in,graduation_year,${textFields.join(",")}) ILIKE ${p})`,
     );
   }
-  for (const field of textFields.filter(
-    (f) => !["degree", "major"].includes(f),
-  )) {
+  for (const field of textFields) {
     const value = normalizeText(params.get(field) ?? "");
     if (value) conditions.push(`REGEXP_REPLACE(${field}, '[[:space:]]+', ' ', 'g') ILIKE ${add(literal(value))}`);
-  }
-  const education: string[] = [];
-  for (const field of ["degree", "major"]) {
-    const value = normalizeText(params.get(field) ?? "");
-    if (value)
-      education.push(`REGEXP_REPLACE(entry->>'${field}', '[[:space:]]+', ' ', 'g') ILIKE ${add(literal(value))}`);
   }
   for (const [key, op] of [
     ["year_from", ">="],
     ["year_to", "<="],
   ]) {
     const raw = params.get(key);
-    if (raw) {
+    if (raw && params.get("analytics") !== "1") {
       const year = Number(raw);
       if (!Number.isInteger(year) || year < 1900 || year > 2100)
         throw new HttpError(
           400,
           "Graduation years must be between 1900 and 2100.",
         );
-      education.push(`(entry->>'graduation_year')::int ${op} ${add(year)}`);
+      conditions.push(`graduation_year ${op} ${add(year)}`);
     }
   }
   if (
+    params.get("analytics") !== "1" &&
     Number(params.get("year_from")) > Number(params.get("year_to")) &&
     params.has("year_to")
   )
     throw new HttpError(
       400,
       "The starting graduation year must not be later than the ending year.",
-    );
-  if (education.length)
-    conditions.push(
-      `EXISTS (SELECT 1 FROM jsonb_array_elements(education_history) entry WHERE ${education.join(" AND ")})`,
     );
   const selected = params.getAll("opportunity");
   if (selected.some((key) => !Object.hasOwn(opportunities, key)))

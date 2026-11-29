@@ -65,7 +65,7 @@ export default function AlumniProfile({
   return (
     <dialog
       ref={dialog}
-      className="alumni-profile"
+      className="surface alumni-profile"
       aria-labelledby="profile-name"
       onCancel={onClose}
     >
@@ -166,24 +166,18 @@ export default function AlumniProfile({
             </section>
             <section aria-labelledby="education-heading">
               <h3 id="education-heading">WSU education</h3>
-              {alumni.education_history?.length ? (
+              {alumni.degree || alumni.major || alumni.graduation_year ? (
                 <ul className="profile-education">
-                  {alumni.education_history.map((education, index) => (
-                    <li key={index}>
-                      <div>
-                        <strong>
-                          {education.degree || "Degree not provided"}
-                        </strong>
-                        {education.major ? <p>{education.major}</p> : null}
-                      </div>
-                      {education.graduation_year ? (
-                        <span>{education.graduation_year}</span>
-                      ) : null}
-                    </li>
-                  ))}
+                  <li>
+                    <div>
+                      <strong>{alumni.degree || "Degree not provided"}</strong>
+                      {alumni.major && <p>{alumni.major}</p>}
+                    </div>
+                    {alumni.graduation_year && <span>{alumni.graduation_year}</span>}
+                  </li>
                 </ul>
               ) : (
-                <p className="profile-empty">No education records provided.</p>
+                <p className="profile-empty">No education provided.</p>
               )}
             </section>
           </>

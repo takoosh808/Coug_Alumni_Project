@@ -34,12 +34,12 @@ test("CSV preview is read-only; commit and replacement update profiles and histo
   const log = (await request("/api/imports", admin)).data.imports[0];
   assert.equal(log.filename, "functional.csv");
   assert.equal(log.row_count, 1);
-  const replace = { first_name: "Replacement", last_name: "Person", email: record.email };
+  const replace = { first_name: "Replacement", last_name: "Person", email: record.email, storage_consent: "Yes" };
   assert.equal((await request("/api/imports", admin, "POST", upload(csv([replace]), false))).response.status, 200);
   const updated = (await request(`/api/alumni?search=${record.email}`, admin)).data;
   assert.equal(updated.total, 1);
   assert.equal(updated.alumni[0].current_company, "");
-  assert.deepEqual(updated.alumni[0].education_history, []);
+  assert.equal(updated.alumni[0].graduation_year, null);
   assert.equal((await request(`/api/alumni?search=${record.email}`, member)).data.total, 0);
 });
 
@@ -113,7 +113,8 @@ test("profile editing enforces privacy before search and suggestions; admin reta
   assert.equal(visible.additional_comments, "");
   assert.equal((await request(`/api/alumni?search=${record.email}`, member)).data.total, 0);
   assert.equal((await request(`${path}&search=Departmental+secret`, member)).data.total, 0);
-  assert.equal((await request("/api/alumni", admin, "POST", JSON.stringify({ ...record, storage_consent: "No" }))).response.status, 200);
+  assert.equal((await request("/api/alumni", admin, "POST", JSON.stringify({ ...record, storage_consent: "No" }))).response.status, 400);
+  assert.equal((await request("/api/alumni", admin, "POST", JSON.stringify({ ...record, profile_visibility: "Neither" }))).response.status, 200);
   const hidden = (await request(path, member)).data;
   assert.equal(hidden.total, 0);
   assert.ok(!hidden.filterOptions.industry.includes("Private facet"));
@@ -132,4 +133,15 @@ test("only super admin creates valid accounts and duplicate email returns confli
   assert.equal(result.data.user.email, account.email);
   assert.ok(!("password_hash" in result.data.user));
   assert.equal((await request("/api/users", superAdmin, "POST", JSON.stringify(account))).response.status, 409);
+});
+
+test("staff analytics returns aggregates only and validates filter input", async () => {
+  assert.equal((await request("/api/analytics")).response.status, 401);
+  assert.equal((await request("/api/analytics", member)).response.status, 403);
+  assert.equal((await request("/api/analytics?year_from=2025&year_to=2020", admin)).response.status, 400);
+  const result = await request("/api/analytics?a_current_company=Test+Network", admin);
+  assert.equal(result.response.status, 200);
+  assert.equal(result.response.headers.get("cache-control"), "private, no-store");
+  assert.equal(result.data.overview.total, 23);
+  assert.ok(!JSON.stringify(result.data).includes("@test.example"));
 });

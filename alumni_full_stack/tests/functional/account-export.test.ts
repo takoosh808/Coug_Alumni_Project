@@ -22,7 +22,7 @@ test("CSV export rejects members and exports all matching results for admins and
   const query = "current_company=Export+Privacy+Example&page=99";
   assert.equal((await download(query, admin))[0].email, record.email);
   assert.equal((await download(query, superAdmin))[0].email, record.email);
-  await request("/api/alumni", admin, "POST", JSON.stringify({ ...record, storage_consent: "No" }));
+  assert.equal((await request("/api/alumni", admin, "POST", JSON.stringify({ ...record, storage_consent: "No" }))).response.status, 400);
   assert.equal((await download(query, admin)).length, 1);
   const directory = (await request("/api/alumni?current_company=Test+Network", admin)).data;
   assert.ok(directory.total > 20);

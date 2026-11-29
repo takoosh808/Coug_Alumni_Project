@@ -17,8 +17,7 @@ export function csv(records: Record<string, unknown>[]) {
   const quote = (value: unknown) =>
     `"${String(value ?? "").replace(/"/g, '""')}"`;
   return [columns.join(","), ...records.map((record) =>
-    columns.map((key) => quote(key === "education_history" && record[key] !== undefined
-      ? JSON.stringify(record[key]) : record[key])).join(","),
+    columns.map((key) => quote(record[key])).join(","),
   )].join("\n");
 }
 
@@ -38,9 +37,8 @@ export function profile(index: number, company = "Test Network") {
     opportunities: index % 2 === 0 ? "Internship opportunities; Robotics lab tours" : "Guest lecture",
     additional_comments: "Departmental secret",
     ...memberPermission,
-    education_history: [
-      { degree: "BS", major: "Computer Science", graduation_year: 2018 },
-      { degree: "MS", major: "Robotics", graduation_year: 2024 },
-    ],
+    degree: "MS",
+    major: "Robotics",
+    graduation_year: 2024,
   };
 }

@@ -1,4 +1,4 @@
-# Coug Connect
+# Coug Alumni
 
 A local WSU alumni directory using Next.js 16, React, TypeScript, and PostgreSQL.
 
@@ -46,11 +46,11 @@ For production outside Docker: `npm run build`, then `npm start`.
 
 ## CSV imports
 
-Admins and super admins can use **Export CSV** in the directory to download every matching alumni profile across all pages. Members cannot export, including through the API. Current filters and sorting apply. Education history is exported as JSON and expertise/support choices retain their semicolon separators. Formula-like text is prefixed with an apostrophe for spreadsheet safety.
+Admins and super admins can use **Export CSV** in the directory to download every matching alumni profile across all pages. Members cannot export, including through the API. Current filters and sorting apply. Education is exported as three single-value fields, and expertise/support choices retain their semicolon separators. Formula-like text is prefixed with an apostrophe for spreadsheet safety.
 
 Every signed-in user can open **Change password** in the sidebar. Enter the current password and a different new password of 12–200 characters. Successful changes keep the current session active and sign out other sessions.
 
-Download the expanded blank template from the import screen. Required columns: `first_name`, `last_name`, `email`. Original optional columns remain supported (see **Expanded alumni form** below for all new fields):
+Download the expanded blank template from the import screen. Required columns: `first_name`, `last_name`, `email`, and `storage_consent`. Original optional columns remain supported (see **Expanded alumni form** below for all new fields):
 
 ```text
 current_company,graduation_year,major,linked_in,
@@ -61,7 +61,7 @@ Legacy `q_*` opportunity columns accept yes/no, true/false, 1/0, or y/n, case-in
 
 An existing email **replaces the matching record's fields**. Missing optional columns clear those fields. Validate and preview before confirming. All rows and the import history entry are committed in a single transaction. Maximum: 2 MB and 5,000 records.
 
-`db/demo-alumni.csv` contains 10 fictional alumni with the revised supporting WSU answers and 14 education records. The removed duplicate support question is omitted. Import it through the admin screen. For pgAdmin, run `db/schema.sql` first, then execute the entire `db/demo-alumni.sql` file in Query Tool. Both sample files contain the same profiles and update matching example.com emails when loaded again; neither runs automatically. See `db/README.md` for sample coverage and expected visibility. Legacy yes/no opportunity answers remain supported by imports.
+`db/demo-alumni.csv` contains 45 fictional alumni with revised supporting WSU answers and at most one education record each. The removed duplicate support question is omitted. Import it through the admin screen. For pgAdmin, run `db/schema.sql` first, then execute the entire `db/demo-alumni.sql` file in Query Tool. Both sample files contain the same profiles and update matching example.com emails when loaded again; neither runs automatically. See `db/README.md` for sample coverage and expected visibility. Legacy yes/no opportunity answers remain supported by imports.
 
 ## Organization
 
@@ -97,19 +97,19 @@ Keep `.env` private. `COOKIE_SECURE=false` supports local HTTP; use true when se
 
 ## Expanded alumni form
 
-Run `npm run db:init` before running the updated app. The repeatable migration preserves existing alumni and legacy columns, moves education, employment, and volunteering data into the new entities, and does not invent privacy permissions. It uses a migration marker so running initialization again cannot restore stale legacy answers.
+Run `npm run db:init` before running the updated app. The repeatable migration preserves existing alumni profiles and keeps the latest qualification for each alumnus. It removes redundant legacy education columns after transferring their values. It uses a migration marker so running initialization again cannot restore stale legacy answers.
 
 The five profile entities are:
 
-| Table | Purpose | Relationship |
-| --- | --- | --- |
-| `alumni` | Name, email, LinkedIn | One person; email is the import match key |
-| `alumni_education` | Degree, major / academic program, graduation year | Many qualifications per person |
-| `alumni_professional` | Employment status, title, company, industry, location, expertise | One current professional profile |
-| `alumni_support_preferences` | Opportunities, organization support interests, participation format, contact frequency, comments | One per person |
-| `alumni_privacy_preferences` | Storage permission, profile audience, contact visibility, student contact, news preferences | One per person |
+| Table                        | Purpose                                                                                          | Relationship                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `alumni`                     | Name, email, LinkedIn                                                                            | One person; email is the import match key |
+| `alumni_education`           | Degree, major / academic program, graduation year                                                | At most one qualification per person            |
+| `alumni_professional`        | Employment status, title, company, industry, location, expertise                                 | One current professional profile          |
+| `alumni_support_preferences` | Opportunities, organization support interests, participation format, contact frequency, comments | One per person                            |
+| `alumni_privacy_preferences` | Storage permission, profile audience, contact visibility, student contact, news preferences      | One per person                            |
 
-`users` continues to mean application sign-in accounts, separate from alumni. `alumni_directory` is a read-only joined view. Legacy education/company/opportunity columns on `alumni` are retained only as migration backups; the application reads and writes the normalized entities. Use the view for reporting.
+`users` continues to mean application sign-in accounts, separate from alumni. `alumni_directory` is a read-only joined view. Legacy company/opportunity columns on `alumni` are retained only as migration backups; the application reads and writes the normalized entities. Use the view for reporting.
 
 ### New CSV columns
 
@@ -119,18 +119,14 @@ In addition to the original columns, imports accept:
 degree,employment_status,job_title,industry,professional_location,expertise,
 opportunities,participation_format,contact_frequency,
 additional_comments,storage_consent,profile_visibility,contact_visibility,
-student_contact,alumni_updates,education_history,q_resume_help,q_career_fair
+student_contact,alumni_updates,q_resume_help,q_career_fair
 ```
 
 All new response fields are free text, including privacy preferences. No fixed industry, degree, job, or support category is required. Only `expertise` (Areas of Professional Expertise or Interest) and `opportunities` (Supporting WSU) accept multiple answers separated by semicolons. Examples: `Software Engineering; Cybersecurity; Web development` and `Sponsor a Senior Design or Capstone project; Participate in a career fair`. Semicolons in other columns remain punctuation within one answer. Dedicated opportunity checkboxes find common phrases; use the free-text opportunity filter for custom answers. The removed duplicate `support_interests` question is omitted from the template; legacy imports still accept it as a single text answer. Blank responses remain unanswered. The legacy `q_*` columns still accept nullable yes/no values; when `opportunities` is blank, positive legacy answers are converted to opportunity text. An explicit nonblank `opportunities` answer takes precedence.
 
-For a single qualification use `degree`, `major`, and `graduation_year`. For multiple qualifications, `education_history` accepts a JSON array, up to 30 records, and takes precedence over those three columns. Each object requires string `degree`, string `major`, and integer `graduation_year` (1900–2100) or null. Example before CSV quoting:
+Use one `degree`, one `major`, and one `graduation_year` per alumnus. The migration keeps the latest known graduation year, breaking ties by the existing education row ID. Fields allow up to 10,000 characters. An existing email replaces the profile, and missing optional columns clear those answers.
 
-```json
-[{"degree":"BS","major":"Computer Science","graduation_year":2018},{"degree":"MS","major":"Data Analytics","graduation_year":2022}]
-```
-
-Standard CSV quoting is required: wrap the entire JSON value in double quotes and double every internal double quote. The profile editor is a simpler alternative for entering multiple qualifications. Fields allow up to 10,000 characters; the 2 MB / 5,000-record file limits still apply. An existing email replaces all five entities, including education history and privacy answers. Missing optional columns clear those answers.
+Before uploading, process the form responses into the CSV template and exclude responses without affirmative storage consent. Imports and profile edits require affirmative storage consent. The directory still protects legacy records with unverified consent.
 
 ### Directory and permissions
 

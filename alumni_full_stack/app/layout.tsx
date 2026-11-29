@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Coug Connect | WSU Alumni",
+  title: "Coug Alumni | WSU Alumni",
   description: "Connect WSU alumni with the next generation of Cougs.",
 };
 export default function RootLayout({

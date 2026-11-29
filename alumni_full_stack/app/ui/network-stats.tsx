@@ -9,7 +9,7 @@ export default function NetworkStats({
     ? `${stats.graduation_year_min}–${stats.graduation_year_max}`
     : "—";
   return (
-    <section className="stats" aria-label="Network overview">
+    <dl className="metric-grid stats" aria-label="Network overview">
       {[
         ["Alumni in your network", stats?.total],
         ["Companies represented", stats?.companies],
@@ -17,12 +17,12 @@ export default function NetworkStats({
         ["Graduation Years", graduationYears],
       ].map(([label, value]) => (
         <div key={String(label)}>
-          <span>{label}</span>
-          <strong>
+          <dt>{label}</dt>
+          <dd>
             {value === undefined ? "—" : typeof value === "number" ? number.format(value) : value}
-          </strong>
+          </dd>
         </div>
       ))}
-    </section>
+    </dl>
   );
 }

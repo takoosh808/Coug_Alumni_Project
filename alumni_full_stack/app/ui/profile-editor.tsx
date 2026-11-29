@@ -5,7 +5,6 @@ import {
   multiValueFields,
   profileGroups,
   suggestions,
-  type Education,
   type ProfileField,
 } from "@/lib/profile-fields";
 import { api } from "@/lib/client-api";
@@ -19,9 +18,6 @@ export default function ProfileEditor({
   onSaved: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [history, setHistory] = useState<Education[]>(
-    alumni?.education_history ?? [],
-  );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
@@ -36,7 +32,7 @@ export default function ProfileEditor({
       await api("/api/alumni", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, education_history: history }),
+        body: JSON.stringify(fields),
       });
       onSaved();
     } catch (error) {
@@ -74,7 +70,7 @@ export default function ProfileEditor({
   return (
     <dialog
       ref={dialog}
-      className="profile-editor"
+      className="surface profile-editor"
       aria-labelledby="editor-heading"
       onCancel={(event) => {
         event.preventDefault();
@@ -97,8 +93,8 @@ export default function ProfileEditor({
         </div>
         <p>
           Use the suggested answers or enter your own. Leave unanswered
-          questions blank. Privacy permissions need explicit answers before a
-          profile appears to members.
+          questions blank. Profile visibility controls who can see the stored
+          record.
         </p>
         {error ? (
           <p className="error" role="alert">
@@ -115,75 +111,21 @@ export default function ProfileEditor({
           </div>
         </fieldset>
         <fieldset disabled={busy}>
-          <legend>Education history</legend>
-          {history.map((entry, index) => (
-            <div className="education-editor" key={index}>
-              {(["degree", "major", "graduation_year"] as const).map((key) => (
-                <label key={key}>
-                  {key === "graduation_year"
-                    ? "Graduation year"
-                    : key === "degree"
-                      ? "Degree earned"
-                      : "Major / academic program"}
-                  <input
-                    value={entry[key] ?? ""}
-                    type={key === "graduation_year" ? "number" : "text"}
-                    min={1900}
-                    max={2100}
-                    maxLength={10000}
-                    list={`education-${key}`}
-                    onChange={(e) =>
-                      setHistory((items) =>
-                        items.map((item, i) =>
-                          i !== index
-                            ? item
-                            : {
-                                ...item,
-                                [key]:
-                                  key === "graduation_year"
-                                    ? e.target.value
-                                      ? Number(e.target.value)
-                                      : null
-                                    : e.target.value,
-                              },
-                        ),
-                      )
-                    }
-                  />
-                </label>
-              ))}
-              <button
-                type="button"
-                className="text-button"
-                aria-label={`Remove education record ${index + 1}`}
-                onClick={() =>
-                  setHistory((items) => items.filter((_, i) => i !== index))
-                }
-              >
-                Remove
-              </button>
-            </div>
-          ))}
-          {(["degree", "major"] as const).map((key) => (
-            <datalist id={`education-${key}`} key={key}>
-              {suggestions[key]?.map((value) => (
-                <option key={value} value={value} />
-              ))}
-            </datalist>
-          ))}
-          <button
-            type="button"
-            className="secondary"
-            disabled={history.length >= 30}
-            onClick={() =>
-              setHistory((items) => [
-                ...items,
-                { degree: "", major: "", graduation_year: null },
-              ])
-            }
-          >
-            Add education record
-          </button>
+          <legend>Education</legend>
+          <div className="editor-grid">
+            {input("degree", "Degree earned")}
+            {input("major", "Major / academic program")}
+            <label>
+              Graduation year
+              <input
+                name="graduation_year"
+                type="number"
+                min={1900}
+                max={2100}
+                defaultValue={alumni?.graduation_year ?? ""}
+              />
+            </label>
+          </div>
         </fieldset>
         {Object.entries(profileGroups)
           .filter(([group]) => group !== "education")
@@ -209,7 +151,7 @@ export default function ProfileEditor({
                       />
                     </label>
                   ) : (
-                    input(key, label)
+                    input(key, label, key === "storage_consent")
                   ),
                 )}
               </div>

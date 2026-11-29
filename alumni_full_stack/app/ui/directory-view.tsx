@@ -11,6 +11,7 @@ import type { Alumni } from "@/lib/types";
 import ProfileEditor from "./profile-editor";
 import AlumniProfile from "./alumni-profile";
 import { profileGroups } from "@/lib/profile-fields";
+import { analyticsFields } from "@/lib/analytics-types";
 import { opportunities } from "@/lib/types";
 export default function DirectoryView({
   directory,
@@ -51,8 +52,11 @@ export default function DirectoryView({
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { setExportError((error as Error).message); }
-    finally { setExporting(false); }
+    } catch (error) {
+      setExportError((error as Error).message);
+    } finally {
+      setExporting(false);
+    }
   }
   const resultsHeading = useRef<HTMLHeadingElement>(null);
   function search(e: FormEvent<HTMLFormElement>) {
@@ -66,6 +70,14 @@ export default function DirectoryView({
     });
   }
   const labels: Record<string, string> = {
+    ...Object.fromEntries(
+      Object.entries(analyticsFields).map(([field, label]) => [
+        `a_${field}`,
+        label,
+      ]),
+    ),
+    drill_current_company: "Company",
+    drill_major: "Major",
     search: "Search",
     opportunity_value: "Willing to provide",
     year_from: "Graduated from",
@@ -73,7 +85,7 @@ export default function DirectoryView({
     ...Object.assign({}, ...Object.values(profileGroups)),
   };
   const active = [...params.entries()].filter(
-    ([key]) => !["page", "sort", "match"].includes(key),
+    ([key]) => !["page", "sort", "match", "analytics"].includes(key),
   );
   return (
     <>
@@ -88,7 +100,7 @@ export default function DirectoryView({
           navigate={navigate}
           filter={search}
         />
-        <section className="results-panel" aria-busy={loading}>
+        <section className="surface results-panel" aria-busy={loading}>
           <div className="results-heading">
             <div>
               <h2
@@ -109,10 +121,16 @@ export default function DirectoryView({
                   : `${number.format(directory?.total ?? 0)} alumni${params.size ? " match your search" : " in your network"}`}
               </p>
             </div>
-            {admin ? <button className="secondary" disabled={loading || exporting} onClick={exportCsv}
-              title="Export all matching alumni across all pages">
-              {exporting ? "Exporting…" : "Export CSV"}
-            </button> : null}
+            {admin ? (
+              <button
+                className="secondary"
+                disabled={loading || exporting}
+                onClick={exportCsv}
+                title="Export all matching alumni across all pages"
+              >
+                {exporting ? "Exporting…" : "Export CSV"}
+              </button>
+            ) : null}
             {admin ? (
               <button className="secondary" onClick={() => setEditing("new")}>
                 Add alumnus
@@ -135,7 +153,11 @@ export default function DirectoryView({
               </select>
             </label>
           </div>
-          {exportError ? <p className="error" role="alert">{exportError}</p> : null}
+          {exportError ? (
+            <p className="error" role="alert">
+              {exportError}
+            </p>
+          ) : null}
           {active.length ? (
             <div className="active-filters" aria-label="Applied filters">
               {active.map(([key, value], index) => (

@@ -18,5 +18,4 @@ export type Alumni = {
   graduation_year: number | null;
   major: string;
   linked_in: string;
-  education_history: import("./profile-fields").Education[];
 } & Record<import("./profile-fields").ProfileField, string> & Record<Opportunity, boolean | null>;
