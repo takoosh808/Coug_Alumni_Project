@@ -18,7 +18,7 @@ async function login(page: Page, role: keyof typeof credentials) {
 
 test("member signs in, filters, paginates, refreshes a shared URL, and signs out", async ({ page }) => {
   await login(page, "user");
-  await expect(page.getByRole("link", { name: "CSV imports", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "CSV / XLSX imports", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Analytics", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add alumnus", exact: true })).toHaveCount(0);
   await page.getByLabel("Company", { exact: true }).fill("Test Network");
@@ -43,8 +43,9 @@ test("member signs in, filters, paginates, refreshes a shared URL, and signs out
 
 test("admin validates a CSV before importing, finds the profile, and edits its education", async ({ page }) => {
   await login(page, "admin");
-  await page.getByRole("link", { name: "CSV imports", exact: true }).click();
-  await page.getByLabel("Choose your CSV or Excel file").setInputFiles({
+  await page.getByRole("link", { name: "CSV / XLSX imports", exact: true }).click();
+  await expect(page.getByLabel("Choose your CSV or XLSX file")).toHaveAttribute("accept", /\.csv.*\.xlsx/);
+  await page.getByLabel("Choose your CSV or XLSX file").setInputFiles({
     name: "browser-workflow.csv", mimeType: "text/csv",
     buffer: Buffer.from(csv([{ ...profile(300), first_name: "Browser", last_name: "Import", current_company: "Browser Company" }])),
   });
@@ -74,8 +75,8 @@ test("admin validates a CSV before importing, finds the profile, and edits its e
 
 test("invalid CSV displays a validation error without offering commit", async ({ page }) => {
   await login(page, "admin");
-  await page.getByRole("link", { name: "CSV imports", exact: true }).click();
-  await page.getByLabel("Choose your CSV or Excel file").setInputFiles({
+  await page.getByRole("link", { name: "CSV / XLSX imports", exact: true }).click();
+  await page.getByLabel("Choose your CSV or XLSX file").setInputFiles({
     name: "invalid.csv", mimeType: "text/csv",
     buffer: Buffer.from("first_name,last_name,email,storage_consent\nA,B,not-an-email,Yes"),
   });

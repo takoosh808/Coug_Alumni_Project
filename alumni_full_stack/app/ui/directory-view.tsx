@@ -201,7 +201,7 @@ export default function DirectoryView({
                 {params.size
                   ? "Try a different company or broaden your opportunity filters."
                   : admin
-                    ? "Import your first CSV to start connecting with WSU alumni."
+                    ? "Import your first CSV or XLSX file to start connecting with WSU alumni."
                     : "Your administrator can import alumni to get the directory started."}
               </p>
               {!loading ? (

@@ -55,7 +55,7 @@ export function parseAlumniCsv(source: string, { requireStorageConsent = false }
     throw new HttpError(400, `Invalid CSV: ${(error as Error).message}`);
   }
   if (!records.length || records.length > 5000)
-    throw new HttpError(400, "Upload between 1 and 5,000 alumni per CSV.");
+    throw new HttpError(400, "Upload between 1 and 5,000 alumni per file.");
   const seen = new Set<string>();
   return records.map((record, index) => {
     const row = index + 2;

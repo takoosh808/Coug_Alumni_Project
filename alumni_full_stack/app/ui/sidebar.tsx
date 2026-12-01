@@ -51,7 +51,7 @@ export default function Sidebar({
             ? [
                 {
                   key: "imports",
-                  title: "CSV imports",
+                  title: "CSV / XLSX imports",
                   icon: "upload" as const,
                 },
               ]

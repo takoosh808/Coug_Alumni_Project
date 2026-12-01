@@ -23,7 +23,7 @@ The SQL script fills the profile tables in one transaction. Repeat runs update t
 
 ## Load through the app
 
-Sign in as an administrator, open **CSV imports**, and upload `demo-alumni.csv`. Validate and preview, then confirm the import. Use either this route or the SQL file; both contain the same data. Do not use pgAdmin's single-table CSV import: one CSV row belongs to several related tables.
+Sign in as an administrator, open **CSV / XLSX imports**, and upload `demo-alumni.csv`. Validate and preview, then confirm the import. Use either this route or the SQL file; both contain the same data. Do not use pgAdmin's single-table CSV import: one CSV row belongs to several related tables.
 
 Each alumnus has at most one education record. The seeded profiles include answers for all Analytics chart inputs and directory privacy choices.
 

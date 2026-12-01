@@ -15,7 +15,7 @@ export default function AccountsView({
       <section className="surface admin-panel">
         <h2>Create an account</h2>
         <p>
-          Members can search alumni. Administrators can also import CSV files.
+          Members can search alumni. Administrators can also import CSV or XLSX files.
         </p>
         <form onSubmit={createUser}>
           <label>

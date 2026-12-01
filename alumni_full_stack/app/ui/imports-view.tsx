@@ -28,7 +28,7 @@ export default function ImportsView({
   return (
     <div className="admin-layout">
       <section className="surface admin-panel">
-        <h2>Import alumni from CSV or Excel</h2>
+        <h2>Import alumni from CSV or XLSX</h2>
         <p>
           Upload a template or Microsoft Forms CSV or single-sheet .xlsx file,
           up to 5,000 rows in a file under 2 MB.
@@ -39,7 +39,7 @@ export default function ImportsView({
         <div className="upload-area">
           <Icon name="upload" />
           <label>
-            Choose your CSV or Excel file
+            Choose your CSV or XLSX file
             <input
               key={file?.name ?? "empty"}
               type="file"
@@ -68,7 +68,7 @@ export default function ImportsView({
           </p>
         </div>
         <details className="import-note">
-          <summary>CSV columns and multiple answers</summary>
+          <summary>Import columns and multiple answers</summary>
           <p>Only these two columns accept semicolon-separated answers:</p>
           <ul>
             <li>
