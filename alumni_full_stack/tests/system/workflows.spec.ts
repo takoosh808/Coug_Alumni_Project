@@ -44,7 +44,7 @@ test("member signs in, filters, paginates, refreshes a shared URL, and signs out
 test("admin validates a CSV before importing, finds the profile, and edits its education", async ({ page }) => {
   await login(page, "admin");
   await page.getByRole("link", { name: "CSV imports", exact: true }).click();
-  await page.getByLabel("Choose your CSV").setInputFiles({
+  await page.getByLabel("Choose your CSV or Excel file").setInputFiles({
     name: "browser-workflow.csv", mimeType: "text/csv",
     buffer: Buffer.from(csv([{ ...profile(300), first_name: "Browser", last_name: "Import", current_company: "Browser Company" }])),
   });
@@ -75,7 +75,7 @@ test("admin validates a CSV before importing, finds the profile, and edits its e
 test("invalid CSV displays a validation error without offering commit", async ({ page }) => {
   await login(page, "admin");
   await page.getByRole("link", { name: "CSV imports", exact: true }).click();
-  await page.getByLabel("Choose your CSV").setInputFiles({
+  await page.getByLabel("Choose your CSV or Excel file").setInputFiles({
     name: "invalid.csv", mimeType: "text/csv",
     buffer: Buffer.from("first_name,last_name,email,storage_consent\nA,B,not-an-email,Yes"),
   });

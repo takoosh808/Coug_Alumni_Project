@@ -28,10 +28,10 @@ export default function ImportsView({
   return (
     <div className="admin-layout">
       <section className="surface admin-panel">
-        <h2>Import alumni from CSV</h2>
+        <h2>Import alumni from CSV or Excel</h2>
         <p>
-          Upload a template CSV or an exported Microsoft Forms CSV, up to 5,000
-          rows in a file under 2 MB. Excel workbooks must first be saved as CSV UTF-8.
+          Upload a template or Microsoft Forms CSV or single-sheet .xlsx file,
+          up to 5,000 rows in a file under 2 MB.
         </p>
         <a href="/alumni-template.csv" download className="template-link">
           Download CSV template
@@ -39,12 +39,12 @@ export default function ImportsView({
         <div className="upload-area">
           <Icon name="upload" />
           <label>
-            Choose your CSV
+            Choose your CSV or Excel file
             <input
               key={file?.name ?? "empty"}
               type="file"
               name="csv"
-              accept=".csv,text/csv"
+              accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               disabled={busy}
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);

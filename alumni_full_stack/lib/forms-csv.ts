@@ -42,7 +42,7 @@ function targetForHeader(header: string, templateColumns: string[]) {
   return undefined;
 }
 
-function encodeCsvRow(values: string[]) {
+export function encodeCsvRow(values: string[]) {
   return values.map((value) => `"${value.replaceAll('"', '""')}"`).join(",");
 }
 

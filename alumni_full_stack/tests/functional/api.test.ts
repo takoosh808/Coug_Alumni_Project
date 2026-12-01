@@ -3,6 +3,7 @@ import { before, test } from "node:test";
 import { csv, profile } from "../support/fixtures";
 import { request, signIn, upload } from "../support/http";
 import { testPool } from "../support/database";
+import { makeXlsx } from "../support/xlsx";
 
 let admin: string;
 let member: string;
@@ -64,6 +65,32 @@ test("Forms CSV preview reports skipped responses and requires warning confirmat
   assert.equal((await request("/api/imports", admin, "POST", confirmed)).response.status, 200);
   assert.equal((await request("/api/alumni?search=forms-accepted%40test.example", admin)).data.total, 1);
   assert.equal((await request("/api/alumni?search=forms-rejected%40test.example", admin)).data.total, 0);
+});
+
+test("XLSX uploads preview and import Forms data after warning confirmation", async () => {
+  const workbook = makeXlsx([[
+    ["Name", "Email", "First Name", "Last Name", "Email2", "Permission to Store and Use Your Information", "Extra question"],
+    ["Ignored", "anonymous", "Excel", "Accepted", "xlsx-accepted@test.example", "Yes", "Review"],
+    ["Ignored", "anonymous", "Excel", "Rejected", "xlsx-rejected@test.example", "No", ""],
+  ]]);
+  const xlsxUpload = (preview: boolean, confirm = false) => {
+    const body = new FormData();
+    body.set("file", new File([Uint8Array.from(workbook)], "forms.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    body.set("preview", String(preview));
+    if (confirm) body.set("acceptConversionWarnings", "true");
+    return body;
+  };
+  const preview = await request("/api/imports", admin, "POST", xlsxUpload(true));
+  assert.equal(preview.response.status, 200);
+  assert.equal(preview.data.count, 1);
+  assert.equal(preview.data.preview[0].email, "xlsx-accepted@test.example");
+  assert.equal(preview.data.conversion.rejected.length, 1);
+  assert.deepEqual(preview.data.conversion.unmappedHeaders, ["Extra question"]);
+  assert.equal((await request("/api/imports", member, "POST", xlsxUpload(true))).response.status, 403);
+  assert.equal((await request("/api/imports", admin, "POST", xlsxUpload(false))).response.status, 400);
+  assert.equal((await request("/api/imports", admin, "POST", xlsxUpload(false, true))).response.status, 200);
+  assert.equal((await request("/api/alumni?search=xlsx-accepted%40test.example", admin)).data.total, 1);
+  assert.equal((await request("/api/alumni?search=xlsx-rejected%40test.example", admin)).data.total, 0);
 });
 
 test("invalid upload cannot partially import records or append history", async () => {

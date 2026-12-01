@@ -130,7 +130,7 @@ Before uploading, process the form responses into the CSV template and exclude r
 
 ### Import Microsoft Forms responses
 
-Export the workbook from Excel as **CSV UTF-8**, then upload that CSV on the import page. The application does not read `.xlsx` files. Microsoft Forms column headings are converted automatically during preview and import; standard template CSVs continue to work unchanged.
+Upload a Microsoft Forms `.xlsx` workbook directly, or export it as **CSV UTF-8** and upload the CSV. Excel workbooks must contain exactly one worksheet. Files must be under 2 MB, and workbooks must expand to no more than 50 MB. Microsoft Forms column headings are converted automatically during preview and import; standard template CSV and XLSX files continue to use strict validation.
 
 The converter maps recognized Forms questions to the current template, uses the separate First Name and Last Name fields, and ignores the combined Name and Forms metadata email when `Email2` is present. Responses with missing affirmative storage consent, invalid required fields, or duplicate emails are skipped and displayed by data-row number in the preview. Populated columns that cannot be mapped are also listed; review those answers in the original file. Additional degree/program fields are combined in the single `major` field for review. You must acknowledge any skipped rows or unmapped columns before importing the remaining responses. If no rows qualify, no import is allowed.
 

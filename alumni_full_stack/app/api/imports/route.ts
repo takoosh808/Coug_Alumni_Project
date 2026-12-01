@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { apiError, checkOrigin, HttpError, requireUser } from "@/lib/auth";
 import { columns } from "@/lib/csv";
 import { prepareAlumniImport } from "@/lib/forms-csv";
+import { prepareXlsxImport } from "@/lib/xlsx-import";
 import { saveAlumni } from "@/lib/alumni-store";
 
 export async function GET() {
@@ -24,20 +25,19 @@ export async function POST(request: Request) {
     checkOrigin(request);
     const user = await requireUser(["admin", "super_admin"]);
     if (Number(request.headers.get("content-length")) > 3_000_000)
-      throw new HttpError(400, "CSV files must be under 2 MB.");
+      throw new HttpError(400, "Files must be under 2 MB.");
     const form = await request.formData();
     const file = form.get("file");
     if (
       !(file instanceof File) ||
-      !file.name.toLowerCase().endsWith(".csv") ||
+      !/\.(csv|xlsx)$/i.test(file.name) ||
       file.size > 2_000_000
     )
-      throw new HttpError(400, "Choose a .csv file under 2 MB.");
-    const [source, template] = await Promise.all([
-      file.text(),
-      readFile(join(process.cwd(), "public", "alumni-template.csv"), "utf8"),
-    ]);
-    const { rows, conversion } = prepareAlumniImport(source, template);
+      throw new HttpError(400, "Choose a .csv or .xlsx file under 2 MB.");
+    const template = await readFile(join(process.cwd(), "public", "alumni-template.csv"), "utf8");
+    const { rows, conversion } = file.name.toLowerCase().endsWith(".xlsx")
+      ? await prepareXlsxImport(Buffer.from(await file.arrayBuffer()), template)
+      : prepareAlumniImport(await file.text(), template);
     if (form.get("preview") === "true")
       return Response.json({
         count: rows.length,
