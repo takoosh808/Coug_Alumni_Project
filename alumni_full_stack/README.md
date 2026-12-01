@@ -57,7 +57,7 @@ current_company,graduation_year,major,linked_in,
 q_internship,q_guest_lecture,q_capstone_mentor,q_company_visits
 ```
 
-Legacy `q_*` opportunity columns accept yes/no, true/false, 1/0, or y/n, case-insensitively. Blank, unknown, and n/a remain unanswered; positive answers become searchable opportunity text. The new `opportunities` column accepts free text. Graduation years must be integers from 1900 to 2100. LinkedIn links must start with `https://linkedin.com/` or `https://www.linkedin.com/`. Emails are normalized to lowercase. Invalid rows, duplicate emails in one file, malformed CSVs, and unsupported headers reject the entire import.
+Legacy `q_*` opportunity columns accept yes/no, true/false, 1/0, or y/n, case-insensitively. Blank, unknown, and n/a remain unanswered; positive answers become searchable opportunity text. The new `opportunities` column accepts free text. Graduation years must be integers from 1900 to 2100. LinkedIn links must start with `https://linkedin.com/` or `https://www.linkedin.com/`. Emails are normalized to lowercase. For template CSVs, invalid rows, duplicate emails, malformed CSVs, and unsupported headers reject the entire import. Forms CSV conversion reports skipped rows and unmapped fields as described below.
 
 An existing email **replaces the matching record's fields**. Missing optional columns clear those fields. Validate and preview before confirming. All rows and the import history entry are committed in a single transaction. Maximum: 2 MB and 5,000 records.
 
@@ -127,6 +127,14 @@ All new response fields are free text, including privacy preferences. No fixed i
 Use one `degree`, one `major`, and one `graduation_year` per alumnus. The migration keeps the latest known graduation year, breaking ties by the existing education row ID. Fields allow up to 10,000 characters. An existing email replaces the profile, and missing optional columns clear those answers.
 
 Before uploading, process the form responses into the CSV template and exclude responses without affirmative storage consent. Imports and profile edits require affirmative storage consent. The directory still protects legacy records with unverified consent.
+
+### Import Microsoft Forms responses
+
+Export the workbook from Excel as **CSV UTF-8**, then upload that CSV on the import page. The application does not read `.xlsx` files. Microsoft Forms column headings are converted automatically during preview and import; standard template CSVs continue to work unchanged.
+
+The converter maps recognized Forms questions to the current template, uses the separate First Name and Last Name fields, and ignores the combined Name and Forms metadata email when `Email2` is present. Responses with missing affirmative storage consent, invalid required fields, or duplicate emails are skipped and displayed by data-row number in the preview. Populated columns that cannot be mapped are also listed; review those answers in the original file. Additional degree/program fields are combined in the single `major` field for review. You must acknowledge any skipped rows or unmapped columns before importing the remaining responses. If no rows qualify, no import is allowed.
+
+Keep the source CSV private and review the preview before confirming: importing an existing email replaces the profile, and missing optional answers clear existing values. The `npm run convert:forms` command remains available for preparing a separate CSV locally.
 
 ### Directory and permissions
 

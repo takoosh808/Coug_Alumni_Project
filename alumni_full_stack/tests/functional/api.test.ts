@@ -43,6 +43,29 @@ test("CSV preview is read-only; commit and replacement update profiles and histo
   assert.equal((await request(`/api/alumni?search=${record.email}`, member)).data.total, 0);
 });
 
+test("Forms CSV preview reports skipped responses and requires warning confirmation", async () => {
+  const source = [
+    "Name,Email,First Name,Last Name,Email2,Permission to Store and Use Your Information,Extra question",
+    "Ignored,anonymous,Forms,Accepted,forms-accepted@test.example,Yes,Review me",
+    "Ignored,anonymous,Forms,Rejected,forms-rejected@test.example,No,",
+  ].join("\n");
+  const preview = await request("/api/imports", admin, "POST", upload(source, true));
+  assert.equal(preview.response.status, 200);
+  assert.equal(preview.data.count, 1);
+  assert.equal(preview.data.preview[0].email, "forms-accepted@test.example");
+  assert.deepEqual(preview.data.conversion.rejected, [{ row: 2, reason: "affirmative storage consent required" }]);
+  assert.deepEqual(preview.data.conversion.unmappedHeaders, ["Extra question"]);
+  assert.equal((await request("/api/alumni?search=forms-accepted%40test.example", admin)).data.total, 0);
+
+  const unconfirmed = await request("/api/imports", admin, "POST", upload(source, false));
+  assert.equal(unconfirmed.response.status, 400);
+  const confirmed = upload(source, false);
+  confirmed.set("acceptConversionWarnings", "true");
+  assert.equal((await request("/api/imports", admin, "POST", confirmed)).response.status, 200);
+  assert.equal((await request("/api/alumni?search=forms-accepted%40test.example", admin)).data.total, 1);
+  assert.equal((await request("/api/alumni?search=forms-rejected%40test.example", admin)).data.total, 0);
+});
+
 test("invalid upload cannot partially import records or append history", async () => {
   const before = (await request("/api/imports", admin)).data.imports.length;
   const bad = csv([{ ...profile(202), current_company: "Must not import" }, { ...profile(203), graduation_year: 1800 }]);

@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Icon from "./ui-icon";
 import { number, type ImportRecord, type Preview } from "@/lib/client-types";
 export default function ImportsView({
@@ -18,16 +19,19 @@ export default function ImportsView({
   setFile: (f: File | null) => void;
   setPreview: (p: Preview | null) => void;
   setError: (s: string) => void;
-  importCsv: (commit: boolean) => void;
+  importCsv: (commit: boolean, acceptConversionWarnings?: boolean) => void;
 }) {
+  const [acknowledgedPreview, setAcknowledgedPreview] = useState<Preview | null>(null);
+  const hasConversionWarnings = Boolean(preview?.conversion && (
+    preview.conversion.rejected.length || preview.conversion.unmappedHeaders.length
+  ));
   return (
     <div className="admin-layout">
       <section className="surface admin-panel">
         <h2>Import alumni from CSV</h2>
         <p>
-          Upload a CSV in the template format, up to 5,000 rows in a file under
-          2 MB. Exclude form responses without affirmative storage consent
-          before uploading.
+          Upload a template CSV or an exported Microsoft Forms CSV, up to 5,000
+          rows in a file under 2 MB. Excel workbooks must first be saved as CSV UTF-8.
         </p>
         <a href="/alumni-template.csv" download className="template-link">
           Download CSV template
@@ -89,6 +93,20 @@ export default function ImportsView({
         {preview ? (
           <div className="preview" aria-live="polite">
             <h3>{number.format(preview.count)} valid rows</h3>
+            {preview.conversion ? <p>Microsoft Forms columns were converted automatically.</p> : null}
+            {preview.conversion?.rejected.length ? (
+              <div>
+                <strong>Skipped responses:</strong>
+                <ul>
+                  {preview.conversion.rejected.map((item) => (
+                    <li key={item.row}>Data row {item.row}: {item.reason}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {preview.conversion?.unmappedHeaders.length ? (
+              <p>Populated columns not imported: {preview.conversion.unmappedHeaders.join(", ")}</p>
+            ) : null}
             <p>First {preview.preview.length} records:</p>
             <ul>
               {preview.preview.map((row) => (
@@ -102,10 +120,20 @@ export default function ImportsView({
                 </li>
               ))}
             </ul>
+            {hasConversionWarnings ? (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={acknowledgedPreview === preview}
+                  onChange={(event) => setAcknowledgedPreview(event.target.checked ? preview : null)}
+                />
+                I reviewed the skipped responses and columns not imported.
+              </label>
+            ) : null}
             <button
               className="primary"
-              disabled={busy}
-              onClick={() => importCsv(true)}
+              disabled={busy || preview.count === 0 || (hasConversionWarnings && acknowledgedPreview !== preview)}
+              onClick={() => importCsv(true, acknowledgedPreview === preview)}
             >
               {busy
                 ? "Importing…"

@@ -21,7 +21,11 @@ export type ImportRecord = {
   name: string;
   created_at: string;
 };
-export type Preview = { count: number; preview: Alumni[] };
+export type Preview = {
+  count: number;
+  preview: Alumni[];
+  conversion: { rejected: { row: number; reason: string }[]; unmappedHeaders: string[] } | null;
+};
 export const number = new Intl.NumberFormat("en-US");
 export const roleName = (role: string) =>
   role === "super_admin"

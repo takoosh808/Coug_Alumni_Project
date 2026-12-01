@@ -8,6 +8,7 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
     "db:init": "tsx scripts/init-db.ts",
+    "convert:forms": "tsx scripts/convert-forms-csv.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:unit": "node --import tsx --test tests/*.test.ts",
     "test:integration": "tsx scripts/run-tests.ts integration",

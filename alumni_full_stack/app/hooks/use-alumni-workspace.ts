@@ -139,7 +139,7 @@ export function useAlumniWorkspace() {
     });
     navigate("directory", p.toString());
   }
-  async function importCsv(commit: boolean) {
+  async function importCsv(commit: boolean, acceptConversionWarnings = false) {
     if (!file) return;
     setBusy(true);
     setError("");
@@ -147,6 +147,7 @@ export function useAlumniWorkspace() {
     const form = new FormData();
     form.set("file", file);
     form.set("preview", String(!commit));
+    if (acceptConversionWarnings) form.set("acceptConversionWarnings", "true");
     try {
       const result = await api("/api/imports", { method: "POST", body: form });
       if (!commit) setPreview(result);

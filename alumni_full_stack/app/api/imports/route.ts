@@ -1,7 +1,10 @@
 import { connection } from "next/server";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { db } from "@/lib/db";
 import { apiError, checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { columns, parseAlumniCsv } from "@/lib/csv";
+import { columns } from "@/lib/csv";
+import { prepareAlumniImport } from "@/lib/forms-csv";
 import { saveAlumni } from "@/lib/alumni-store";
 
 export async function GET() {
@@ -30,18 +33,24 @@ export async function POST(request: Request) {
       file.size > 2_000_000
     )
       throw new HttpError(400, "Choose a .csv file under 2 MB.");
-    const rows = parseAlumniCsv(await file.text(), {
-      requireStorageConsent: true,
-    });
+    const [source, template] = await Promise.all([
+      file.text(),
+      readFile(join(process.cwd(), "public", "alumni-template.csv"), "utf8"),
+    ]);
+    const { rows, conversion } = prepareAlumniImport(source, template);
     if (form.get("preview") === "true")
       return Response.json({
         count: rows.length,
+        conversion,
         preview: rows
           .slice(0, 5)
           .map((row) =>
             Object.fromEntries(columns.map((key, index) => [key, row[index]])),
           ),
       });
+    if (!rows.length) throw new HttpError(400, "No eligible rows to import.");
+    if (conversion && (conversion.rejected.length || conversion.unmappedHeaders.length) && form.get("acceptConversionWarnings") !== "true")
+      throw new HttpError(400, "Review and confirm the skipped rows and unmapped columns before importing.");
     const client = await db.connect();
     try {
       await client.query("BEGIN");
