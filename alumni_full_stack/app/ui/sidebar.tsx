@@ -45,8 +45,16 @@ export default function Sidebar({
             title: "Alumni directory",
             icon: "people" as const,
           },
-          ...(admin ? [{ key: "analytics", title: "Analytics", icon: "chart" as const }] : []),
-          { key: "password", title: "Change password", icon: "shield" as const },
+          {
+            key: "analytics",
+            title: "Analytics",
+            icon: "chart" as const,
+          },
+          {
+            key: "password",
+            title: "Change password",
+            icon: "shield" as const,
+          },
           ...(admin
             ? [
                 {
@@ -68,12 +76,23 @@ export default function Sidebar({
         ].map((item) => (
           <a
             key={item.key}
-            href={item.key === "directory" ? directoryQuery ? `/?${directoryQuery}` : "/" : `/?tab=${item.key}`}
+            href={
+              item.key === "directory"
+                ? directoryQuery
+                  ? `/?${directoryQuery}`
+                  : "/"
+                : `/?tab=${item.key}`
+            }
             aria-current={tab === item.key ? "page" : undefined}
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey) {
                 e.preventDefault();
-                navigate(item.key, item.key === "analytics" || tab === "analytics" ? "" : undefined);
+                navigate(
+                  item.key,
+                  item.key === "analytics" || tab === "analytics"
+                    ? ""
+                    : undefined,
+                );
               }
             }}
           >

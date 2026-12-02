@@ -7,7 +7,7 @@ import { exportAlumniCsv } from "@/lib/csv-export";
 export async function GET(request: Request) {
   await connection();
   try {
-    const user = await requireUser(["admin", "super_admin"]);
+    const user = await requireUser(["admin", "super_admin", "user"]);
     const params = new URL(request.url).searchParams;
     const { where, values } = directoryFilters(params);
     const order =

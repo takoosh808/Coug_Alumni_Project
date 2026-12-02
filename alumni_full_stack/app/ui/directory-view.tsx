@@ -121,16 +121,14 @@ export default function DirectoryView({
                   : `${number.format(directory?.total ?? 0)} alumni${params.size ? " match your search" : " in your network"}`}
               </p>
             </div>
-            {admin ? (
-              <button
-                className="secondary"
-                disabled={loading || exporting}
-                onClick={exportCsv}
-                title="Export all matching alumni across all pages"
-              >
-                {exporting ? "Exporting…" : "Export CSV"}
-              </button>
-            ) : null}
+            <button
+              className="secondary"
+              disabled={loading || exporting}
+              onClick={exportCsv}
+              title="Export all matching alumni across all pages"
+            >
+              {exporting ? "Exporting…" : "Export CSV"}
+            </button>
             {admin ? (
               <button className="secondary" onClick={() => setEditing("new")}>
                 Add alumnus

@@ -64,11 +64,15 @@ export default function AlumniApp() {
           <span>
             Alumni relations <span className="crumb">/</span>
             <strong>
-              {tab === "analytics" ? "Analytics" : tab === "password" ? "Change password" : tab === "imports"
-                ? "CSV / XLSX imports"
-                : tab === "users"
-                  ? "Manage accounts"
-                  : "Directory"}
+              {tab === "analytics"
+                ? "Analytics"
+                : tab === "password"
+                  ? "Change password"
+                  : tab === "imports"
+                    ? "CSV / XLSX imports"
+                    : tab === "users"
+                      ? "Manage accounts"
+                      : "Directory"}
             </strong>
           </span>
           <span className="workspace-label">
@@ -79,18 +83,26 @@ export default function AlumniApp() {
           <div className="page-heading">
             <div>
               <h1>
-                {tab === "analytics" ? "Analytics" : tab === "password" ? "Your account." : tab === "imports"
-                  ? "Grow your network."
-                  : tab === "users"
-                    ? "Your workspace team."
-                    : "Find your next connection."}
+                {tab === "analytics"
+                  ? "Analytics"
+                  : tab === "password"
+                    ? "Your account."
+                    : tab === "imports"
+                      ? "Grow your network."
+                      : tab === "users"
+                        ? "Your workspace team."
+                        : "Find your next connection."}
               </h1>
               <p>
-                {tab === "analytics" ? "Explore careers, education, and engagement across the WSU alumni directory." : tab === "password" ? "Update your sign-in password." : tab === "imports"
-                  ? "Bring alumni records together with a CSV or XLSX import."
-                  : tab === "users"
-                    ? "Give your team the right access to the alumni network."
-                    : "Turn a shared WSU experience into a new opportunity."}
+                {tab === "analytics"
+                  ? "Explore careers, education, and engagement across the WSU alumni directory."
+                  : tab === "password"
+                    ? "Update your sign-in password."
+                    : tab === "imports"
+                      ? "Bring alumni records together with a CSV or XLSX import."
+                      : tab === "users"
+                        ? "Give your team the right access to the alumni network."
+                        : "Turn a shared WSU experience into a new opportunity."}
               </p>
             </div>
             {admin && tab === "directory" ? (
@@ -120,7 +132,7 @@ export default function AlumniApp() {
               filter={filter}
               loadDirectory={loadDirectory}
             />
-          ) : tab === "analytics" && admin ? (
+          ) : tab === "analytics" ? (
             <AnalyticsView query={query} navigate={navigate} />
           ) : tab === "password" ? (
             <PasswordView />
