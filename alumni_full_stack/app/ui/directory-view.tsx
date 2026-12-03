@@ -274,6 +274,15 @@ export default function DirectoryView({
           alumni={viewing}
           admin={admin}
           onClose={() => setViewing(null)}
+          onDeleted={() => {
+            setViewing(null);
+            if (directory?.alumni.length === 1 && directory.page > 1) {
+              params.set("page", String(directory.page - 1));
+              navigate("directory", params.toString());
+            } else {
+              loadDirectory();
+            }
+          }}
           onEdit={() => {
             setViewing(null);
             setEditing(viewing);

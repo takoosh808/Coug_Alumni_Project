@@ -43,7 +43,8 @@ test("prepares Forms uploads and reports skipped rows and unmapped answers", () 
   const source = `${headers}\nIgnored,anonymous,A,One,a@example.com,2020,,Yes,unmapped\nIgnored,anonymous,B,Two,b@example.com,2020,,No,\n`;
   const result = prepareAlumniImport(source, template);
   assert.equal(result.rows.length, 1);
-  assert.deepEqual(result.conversion?.rejected, [{ row: 2, reason: "affirmative storage consent required" }]);
+  assert.deepEqual(result.conversion?.rejected, []);
+  assert.deepEqual(result.withdrawalEmails, ["b@example.com"]);
   assert.deepEqual(result.conversion?.unmappedHeaders, ["Extra question"]);
 });
 
@@ -51,5 +52,19 @@ test("retains strict validation for template CSV uploads", () => {
   const result = prepareAlumniImport("first_name,last_name,email,storage_consent\nA,B,a@example.com,Yes\n", template);
   assert.equal(result.rows.length, 1);
   assert.equal(result.conversion, null);
-  assert.throws(() => prepareAlumniImport("first_name,last_name,email,storage_consent\nA,B,a@example.com,No\n", template), /consent/);
+  assert.throws(() => prepareAlumniImport("first_name,last_name,email,storage_consent\nA,B,a@example.com,Maybe\n", template), /consent/);
+});
+
+test("template and Forms withdrawals take precedence over other rows for the same email", () => {
+  for (const header of [
+    "first_name,last_name,email,storage_consent",
+    "First Name,Last Name,Email2,Permission to Store and Use Your Information",
+  ]) {
+    const result = prepareAlumniImport(
+      `${header}\nA,B,a@example.com,Yes\n,," A@EXAMPLE.com "," nO "\n,,a@example.com,No\n`,
+      template,
+    );
+    assert.deepEqual(result.rows, []);
+    assert.deepEqual(result.withdrawalEmails, ["a@example.com"]);
+  }
 });

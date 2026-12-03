@@ -34,13 +34,19 @@ export async function POST(request: Request) {
       file.size > 2_000_000
     )
       throw new HttpError(400, "Choose a .csv or .xlsx file under 2 MB.");
-    const template = await readFile(join(process.cwd(), "public", "alumni-template.csv"), "utf8");
-    const { rows, conversion } = file.name.toLowerCase().endsWith(".xlsx")
+    const template = await readFile(
+      join(process.cwd(), "public", "alumni-template.csv"),
+      "utf8",
+    );
+    const { rows, conversion, withdrawalEmails } = file.name
+      .toLowerCase()
+      .endsWith(".xlsx")
       ? await prepareXlsxImport(Buffer.from(await file.arrayBuffer()), template)
       : prepareAlumniImport(await file.text(), template);
     if (form.get("preview") === "true")
       return Response.json({
         count: rows.length,
+        withdrawalCount: withdrawalEmails.length,
         conversion,
         preview: rows
           .slice(0, 5)
@@ -48,12 +54,32 @@ export async function POST(request: Request) {
             Object.fromEntries(columns.map((key, index) => [key, row[index]])),
           ),
       });
-    if (!rows.length) throw new HttpError(400, "No eligible rows to import.");
-    if (conversion && (conversion.rejected.length || conversion.unmappedHeaders.length) && form.get("acceptConversionWarnings") !== "true")
-      throw new HttpError(400, "Review and confirm the skipped rows and unmapped columns before importing.");
+    if (!rows.length && !withdrawalEmails.length)
+      throw new HttpError(400, "No eligible rows to import.");
+    if (
+      conversion &&
+      (conversion.rejected.length || conversion.unmappedHeaders.length) &&
+      form.get("acceptConversionWarnings") !== "true"
+    )
+      throw new HttpError(
+        400,
+        "Review and confirm the skipped rows and unmapped columns before importing.",
+      );
     const client = await db.connect();
+    let deletedCount = 0;
+    let skippedCount = 0;
     try {
       await client.query("BEGIN");
+      if (withdrawalEmails.length) {
+        const deleted = await client.query<{ email: string }>(
+          "DELETE FROM alumni WHERE lower(btrim(email)) = ANY($1::text[]) RETURNING lower(btrim(email)) AS email",
+          [withdrawalEmails],
+        );
+        deletedCount = deleted.rowCount ?? 0;
+        skippedCount =
+          withdrawalEmails.length -
+          new Set(deleted.rows.map(({ email }) => email)).size;
+      }
       for (const row of rows) {
         await saveAlumni(client, row);
       }
@@ -68,7 +94,7 @@ export async function POST(request: Request) {
     } finally {
       client.release();
     }
-    return Response.json({ count: rows.length });
+    return Response.json({ count: rows.length, deletedCount, skippedCount });
   } catch (error) {
     return apiError(error);
   }

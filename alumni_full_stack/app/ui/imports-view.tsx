@@ -66,6 +66,7 @@ export default function ImportsView({
             columns clear those fields, including education and optional
             visibility preferences.
           </p>
+          <p>A storage consent answer of No deletes any matching alumni record.</p>
         </div>
         <details className="import-note">
           <summary>Import columns and multiple answers</summary>
@@ -93,6 +94,12 @@ export default function ImportsView({
         {preview ? (
           <div className="preview" aria-live="polite">
             <h3>{number.format(preview.count)} valid rows</h3>
+            {preview.withdrawalCount ? (
+              <p role="status">
+                {number.format(preview.withdrawalCount)} email(s) declined storage consent.
+                Confirming this import will permanently delete any matching records.
+              </p>
+            ) : null}
             {preview.conversion ? <p>Microsoft Forms columns were converted automatically.</p> : null}
             {preview.conversion?.rejected.length ? (
               <div>
@@ -107,7 +114,7 @@ export default function ImportsView({
             {preview.conversion?.unmappedHeaders.length ? (
               <p>Populated columns not imported: {preview.conversion.unmappedHeaders.join(", ")}</p>
             ) : null}
-            <p>First {preview.preview.length} records:</p>
+            {preview.preview.length ? <p>First {preview.preview.length} records:</p> : null}
             <ul>
               {preview.preview.map((row) => (
                 <li key={row.email}>
@@ -132,12 +139,14 @@ export default function ImportsView({
             ) : null}
             <button
               className="primary"
-              disabled={busy || preview.count === 0 || (hasConversionWarnings && acknowledgedPreview !== preview)}
+              disabled={busy || (!preview.count && !preview.withdrawalCount) || (hasConversionWarnings && acknowledgedPreview !== preview)}
               onClick={() => importCsv(true, acknowledgedPreview === preview)}
             >
               {busy
                 ? "Importing…"
-                : `Import ${number.format(preview.count)} alumni`}
+                : preview.withdrawalCount
+                  ? "Confirm import and apply deletions"
+                  : `Import ${number.format(preview.count)} alumni`}
             </button>
             <button
               className="text-button"

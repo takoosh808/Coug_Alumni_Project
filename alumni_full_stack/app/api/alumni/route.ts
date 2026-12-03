@@ -59,7 +59,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     checkOrigin(request);
-    await requireUser(["admin", "super_admin"]);
+    await requireUser(["admin", "super_admin", "user"]);
     const body = await request.text();
     if (body.length > 200000) throw new HttpError(400, "Profile is too large.");
     const data = JSON.parse(body);
@@ -86,6 +86,21 @@ export async function POST(request: Request) {
       client.release();
     }
     return Response.json({ saved: true });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    checkOrigin(request);
+    await requireUser(["admin", "super_admin"]);
+    const id = new URL(request.url).searchParams.get("id") ?? "";
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647)
+      throw new HttpError(400, "Provide a valid alumni ID.");
+    const result = await db.query("DELETE FROM alumni WHERE id = $1", [id]);
+    if (!result.rowCount) throw new HttpError(404, "Alumni profile was not found.");
+    return Response.json({ deleted: true });
   } catch (error) {
     return apiError(error);
   }

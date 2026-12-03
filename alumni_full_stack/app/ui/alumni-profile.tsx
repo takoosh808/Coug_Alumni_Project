@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/client-api";
 import type { Alumni } from "@/lib/types";
 
 function Facts({ items }: { items: [string, string][] }) {
@@ -40,14 +41,32 @@ export default function AlumniProfile({
   admin,
   onClose,
   onEdit,
+  onDeleted,
 }: {
   alumni: Alumni;
   admin: boolean;
   onClose: () => void;
   onEdit: () => void;
+  onDeleted: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState("overview");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  async function deleteProfile() {
+    if (!window.confirm(`Permanently delete ${alumni.first_name} ${alumni.last_name}?`))
+      return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api(`/api/alumni?id=${alumni.id}`, { method: "DELETE" });
+      onDeleted();
+    } catch (error) {
+      setDeleteError((error as Error).message);
+      setDeleting(false);
+    }
+  }
   useEffect(() => {
     const opener =
       document.activeElement instanceof HTMLElement
@@ -67,7 +86,10 @@ export default function AlumniProfile({
       ref={dialog}
       className="surface alumni-profile"
       aria-labelledby="profile-name"
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (deleting) event.preventDefault();
+        else onClose();
+      }}
     >
       <div className="profile-header">
         <div className="profile-title-row">
@@ -94,6 +116,7 @@ export default function AlumniProfile({
             className="profile-close"
             onClick={onClose}
             aria-label="Close profile"
+            disabled={deleting}
             autoFocus
           >
             ×
@@ -243,6 +266,7 @@ export default function AlumniProfile({
           </>
         )}
       </div>
+      {deleteError ? <p className="profile-delete-error" role="alert">{deleteError}</p> : null}
       <div className="profile-footer">
         <span>
           {admin
@@ -250,11 +274,16 @@ export default function AlumniProfile({
             : "Contact details follow alumni permissions"}
         </span>
         {admin ? (
-          <button className="text-button" onClick={onEdit}>
-            Edit profile
-          </button>
+          <>
+            <button className="text-button" onClick={onEdit} disabled={deleting}>
+              Edit profile
+            </button>
+            <button className="text-button" onClick={deleteProfile} disabled={deleting}>
+              {deleting ? "Deleting…" : "Delete alumni"}
+            </button>
+          </>
         ) : null}
-        <button className="secondary" onClick={onClose}>
+        <button className="secondary" onClick={onClose} disabled={deleting}>
           Done
         </button>
       </div>

@@ -27,6 +27,18 @@ function consent(value: string, row: number, column: string) {
   );
 }
 export function parseAlumniCsv(source: string, { requireStorageConsent = false } = {}) {
+  return parseCsv(source, requireStorageConsent, false).rows;
+}
+
+export function parseAlumniImportCsv(source: string) {
+  return parseCsv(source, true, true);
+}
+
+export function isValidAlumniEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function parseCsv(source: string, requireStorageConsent: boolean, handleWithdrawals: boolean) {
   let records: Record<string, string>[];
   try {
     records = parse(source, {
@@ -56,9 +68,22 @@ export function parseAlumniCsv(source: string, { requireStorageConsent = false }
   }
   if (!records.length || records.length > 5000)
     throw new HttpError(400, "Upload between 1 and 5,000 alumni per file.");
+  const withdrawalEmails = new Set<string>();
+  if (handleWithdrawals) {
+    for (const [index, record] of records.entries()) {
+      if (normalizeField("storage_consent", record.storage_consent ?? "") !== "No")
+        continue;
+      const email = normalizeField("email", record.email ?? "");
+      if (!isValidAlumniEmail(email) || email.length > 10000)
+        throw new HttpError(400, `Row ${index + 2}: a valid email is required for declined storage consent.`);
+      withdrawalEmails.add(email);
+    }
+  }
   const seen = new Set<string>();
-  return records.map((record, index) => {
+  const rows = records.flatMap((record, index) => {
     const row = index + 2;
+    if (withdrawalEmails.has(normalizeField("email", record.email ?? "")))
+      return [];
     for (const [field, value] of Object.entries(record)) {
       if (value.length > 10000)
         throw new HttpError(400, `Row ${row}: fields must be 10,000 characters or fewer.`);
@@ -70,7 +95,7 @@ export function parseAlumniCsv(source: string, { requireStorageConsent = false }
     if (
       !record.first_name ||
       !record.last_name ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      !isValidAlumniEmail(email)
     )
       throw new HttpError(
         400,
@@ -99,7 +124,7 @@ export function parseAlumniCsv(source: string, { requireStorageConsent = false }
         400,
         `Row ${row}: linked_in must be an https://linkedin.com/ URL.`,
       );
-    return columns.map((column) =>
+    return [columns.map((column) =>
       column in opportunities
         ? consent(record[column] ?? "", row, column)
         : column === "graduation_year"
@@ -107,6 +132,7 @@ export function parseAlumniCsv(source: string, { requireStorageConsent = false }
           : column === "email"
             ? email
             : (record[column] ?? ""),
-    );
+    )];
   });
+  return { rows, withdrawalEmails: [...withdrawalEmails] };
 }

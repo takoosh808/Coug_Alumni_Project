@@ -10,6 +10,32 @@ const legacyLabels: Record<string, string> = {
   q_resume_help: "Resume help",
   q_career_fair: "Career fair booth",
 };
+
+const tableFields = {
+  alumni_education: ["degree", "major", "graduation_year"],
+  alumni_professional: [
+    "employment_status",
+    "job_title",
+    "current_company",
+    "industry",
+    "professional_location",
+    "expertise",
+  ],
+  alumni_privacy_preferences: [
+    "storage_consent",
+    "profile_visibility",
+    "contact_visibility",
+    "student_contact",
+    "alumni_updates",
+  ],
+  alumni_support_preferences: [
+    "opportunities",
+    "support_interests",
+    "participation_format",
+    "contact_frequency",
+    "additional_comments",
+  ],
+};
 export function profileFromRow(row: (string | number | boolean | null)[]) {
   const record = Object.fromEntries(columns.map((key, i) => [key, row[i]]));
   if (!record.opportunities)
@@ -24,29 +50,36 @@ export async function saveAlumni(
   client: PoolClient,
   row: (string | number | boolean | null)[],
 ) {
-  const r = profileFromRow(row);
+  const alumni_entry = profileFromRow(row);
   const result = await client.query(
     `INSERT INTO alumni(first_name,last_name,email,linked_in) VALUES($1,$2,$3,$4)
      ON CONFLICT(email) DO UPDATE SET first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,linked_in=EXCLUDED.linked_in,updated_at=NOW() RETURNING id`,
-    [r.first_name, r.last_name, r.email, r.linked_in],
+    [
+      alumni_entry.first_name,
+      alumni_entry.last_name,
+      alumni_entry.email,
+      alumni_entry.linked_in,
+    ],
   );
   const id = result.rows[0].id;
   for (const [group, table] of [
     ["professional", "alumni_professional"],
     ["support", "alumni_support_preferences"],
     ["privacy", "alumni_privacy_preferences"],
+    ["education", "alumni_education"],
   ] as const) {
-    const fields = Object.keys(profileGroups[group]);
-    await client.query(
-      `INSERT INTO ${table}(alumni_id,${fields.join(",")}) VALUES($1,${fields.map((_, i) => `$${i + 2}`).join(",")}) ON CONFLICT(alumni_id) DO UPDATE SET ${fields.map((f) => `${f}=EXCLUDED.${f}`).join(",")}`,
-      [id, ...fields.map((field) => r[field] ?? "")],
-    );
+    for (const [table, fields] of Object.entries(tableFields)) {
+      const values = fields.map((field) => {
+        if (field === "graduation_year") {
+          return alumni_entry[field] ?? null;
+        }
+
+        return alumni_entry[field] ?? "";
+      });
+      await client.query(
+        `INSERT INTO ${table}(alumni_id,${fields.join(",")}) VALUES($1,${fields.map((_, i) => `$${i + 2}`).join(",")}) ON CONFLICT(alumni_id) DO UPDATE SET ${fields.map((f) => `${f}=EXCLUDED.${f}`).join(",")}`,
+        [id, ...values],
+      );
+    }
   }
-  if (r.degree || r.major || r.graduation_year)
-    await client.query(
-      "INSERT INTO alumni_education(alumni_id,degree,major,graduation_year) VALUES($1,$2,$3,$4) ON CONFLICT(alumni_id) DO UPDATE SET degree=EXCLUDED.degree,major=EXCLUDED.major,graduation_year=EXCLUDED.graduation_year",
-      [id, r.degree, r.major, r.graduation_year],
-    );
-  else
-    await client.query("DELETE FROM alumni_education WHERE alumni_id=$1", [id]);
 }

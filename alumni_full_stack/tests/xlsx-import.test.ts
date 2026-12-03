@@ -17,7 +17,8 @@ test("reads a real XLSX archive and converts Forms data with warnings", async ()
   assert.equal(result.rows.length, 1);
   assert.equal(result.rows[0][columns.indexOf("first_name")], "Alex");
   assert.equal(result.rows[0][columns.indexOf("current_company")], "Company, Inc.");
-  assert.deepEqual(result.conversion?.rejected, [{ row: 2, reason: "affirmative storage consent required" }]);
+  assert.deepEqual(result.conversion?.rejected, []);
+  assert.deepEqual(result.withdrawalEmails, ["sam@example.com"]);
   assert.deepEqual(result.conversion?.unmappedHeaders, ["Extra question"]);
 });
 

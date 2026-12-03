@@ -23,6 +23,7 @@ export type ImportRecord = {
 };
 export type Preview = {
   count: number;
+  withdrawalCount: number;
   preview: Alumni[];
   conversion: { rejected: { row: number; reason: string }[]; unmappedHeaders: string[] } | null;
 };

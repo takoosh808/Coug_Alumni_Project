@@ -44,7 +44,7 @@ test("CSV preview is read-only; commit and replacement update profiles and histo
   assert.equal((await request(`/api/alumni?search=${record.email}`, member)).data.total, 0);
 });
 
-test("Forms CSV preview reports skipped responses and requires warning confirmation", async () => {
+test("Forms CSV preview reports withdrawals and requires warning confirmation", async () => {
   const source = [
     "Name,Email,First Name,Last Name,Email2,Permission to Store and Use Your Information,Extra question",
     "Ignored,anonymous,Forms,Accepted,forms-accepted@test.example,Yes,Review me",
@@ -54,7 +54,8 @@ test("Forms CSV preview reports skipped responses and requires warning confirmat
   assert.equal(preview.response.status, 200);
   assert.equal(preview.data.count, 1);
   assert.equal(preview.data.preview[0].email, "forms-accepted@test.example");
-  assert.deepEqual(preview.data.conversion.rejected, [{ row: 2, reason: "affirmative storage consent required" }]);
+  assert.deepEqual(preview.data.conversion.rejected, []);
+  assert.equal(preview.data.withdrawalCount, 1);
   assert.deepEqual(preview.data.conversion.unmappedHeaders, ["Extra question"]);
   assert.equal((await request("/api/alumni?search=forms-accepted%40test.example", admin)).data.total, 0);
 
@@ -84,13 +85,41 @@ test("XLSX uploads preview and import Forms data after warning confirmation", as
   assert.equal(preview.response.status, 200);
   assert.equal(preview.data.count, 1);
   assert.equal(preview.data.preview[0].email, "xlsx-accepted@test.example");
-  assert.equal(preview.data.conversion.rejected.length, 1);
+  assert.equal(preview.data.conversion.rejected.length, 0);
+  assert.equal(preview.data.withdrawalCount, 1);
   assert.deepEqual(preview.data.conversion.unmappedHeaders, ["Extra question"]);
   assert.equal((await request("/api/imports", member, "POST", xlsxUpload(true))).response.status, 403);
   assert.equal((await request("/api/imports", admin, "POST", xlsxUpload(false))).response.status, 400);
   assert.equal((await request("/api/imports", admin, "POST", xlsxUpload(false, true))).response.status, 200);
   assert.equal((await request("/api/alumni?search=xlsx-accepted%40test.example", admin)).data.total, 1);
   assert.equal((await request("/api/alumni?search=xlsx-rejected%40test.example", admin)).data.total, 0);
+});
+
+test("declined consent confirms a deletion-only import and skips unmatched emails", async () => {
+  const record = profile(209);
+  assert.equal((await request("/api/imports", admin, "POST", upload(csv([record]), false))).response.status, 200);
+  const path = `/api/alumni?search=${encodeURIComponent(record.email)}`;
+  const source = `first_name,last_name,email,storage_consent\n,,${record.email.toUpperCase()},No\n,,unmatched@test.example,No\n`;
+  const preview = await request("/api/imports", admin, "POST", upload(source, true));
+  assert.equal(preview.data.count, 0);
+  assert.equal(preview.data.withdrawalCount, 2);
+  assert.equal((await request(path, admin)).data.total, 1);
+  const commit = await request("/api/imports", admin, "POST", upload(source, false));
+  assert.deepEqual(commit.data, { count: 0, deletedCount: 1, skippedCount: 1 });
+  assert.equal((await request(path, admin)).data.total, 0);
+});
+
+test("only admins can delete alumni profiles", async () => {
+  const record = profile(210);
+  assert.equal((await request("/api/imports", admin, "POST", upload(csv([record]), false))).response.status, 200);
+  const searchPath = `/api/alumni?search=${encodeURIComponent(record.email)}`;
+  const { data } = await request(searchPath, admin);
+  const deletePath = `/api/alumni?id=${data.alumni[0].id}`;
+  assert.equal((await request(deletePath, member, "DELETE")).response.status, 403);
+  assert.equal((await request(deletePath, admin, "DELETE", undefined, "https://untrusted.example")).response.status, 403);
+  assert.equal((await request(deletePath, admin, "DELETE")).response.status, 200);
+  assert.equal((await request(searchPath, admin)).data.total, 0);
+  assert.equal((await request(deletePath, admin, "DELETE")).response.status, 404);
 });
 
 test("invalid upload cannot partially import records or append history", async () => {

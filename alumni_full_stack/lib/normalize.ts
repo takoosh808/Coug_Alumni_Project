@@ -1,4 +1,8 @@
-import { multiValueFields, suggestions, type ProfileField } from "./profile-fields";
+import {
+  multiValueFields,
+  suggestions,
+  type ProfileField,
+} from "./profile-fields";
 
 /** Preserve spelling and acronyms while removing incidental spacing. */
 export function normalizeText(value: string) {
@@ -11,9 +15,11 @@ export function answerKey(value: string) {
 
 export function normalizeAnswer(field: string, value: string) {
   const cleaned = normalizeText(value);
-  return suggestions[field as ProfileField]?.find(
-    (choice) => answerKey(choice) === answerKey(cleaned),
-  ) ?? cleaned;
+  return (
+    suggestions[field as ProfileField]?.find(
+      (choice) => answerKey(choice) === answerKey(cleaned),
+    ) ?? cleaned
+  );
 }
 
 export function uniqueAnswers(field: string, values: string[]) {

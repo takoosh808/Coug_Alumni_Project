@@ -153,7 +153,9 @@ export function useAlumniWorkspace() {
       if (!commit) setPreview(result);
       else {
         setNotice(
-          `${number.format(result.count)} alumni imported successfully.`,
+          `${number.format(result.count)} alumni imported successfully. ` +
+          `${number.format(result.deletedCount)} deleted. ` +
+          `${number.format(result.skippedCount)} skipped because no matching record existed.`,
         );
         setPreview(null);
         setFile(null);
